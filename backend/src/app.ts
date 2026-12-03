@@ -41,6 +41,7 @@ import motoRoutes          from './routes/moto.routes';
 
 import emailVerificationRoutes from './routes/emailVerification.routes';
 import deviceRoutes       from './routes/device.routes';
+import aiRoutes           from './routes/ai.routes';
 
 const app = express();
 
@@ -120,6 +121,7 @@ app.use(`${api}/notifications`, apiLimiter,  notificationRoutes);
 app.use(`${api}/attendance`,    apiLimiter,  attendanceRoutes);
 app.use(`${api}/remittances`,   apiLimiter,  remittanceRoutes);
 app.use(`${api}/moto`,          apiLimiter,  motoRoutes);
+app.use(`${api}/ai`,            apiLimiter,  aiRoutes);
 
 // Serve uploaded files — in production replace with a CDN / object storage signed URL
 app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));

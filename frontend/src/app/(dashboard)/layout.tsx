@@ -7,6 +7,7 @@ import { canAccess, ROLE_HOME, type AppRole } from '@/lib/roles';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { TopBar } from '@/components/layout/TopBar';
 import { authApi } from '@/lib/api';
+import ArcticAiAssistant from '@/components/ArcticAiAssistant';
 
 const pageVariants = {
   hidden: { opacity: 0, y: 6 },
@@ -106,6 +107,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </div>
         </main>
       </div>
+
+      {/* ARITC AI floating assistant */}
+      <ArcticAiAssistant />
     </div>
   );
 }
