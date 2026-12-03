@@ -252,11 +252,7 @@ export async function processAiCommand(prompt: string, reqUser: any, requestedLa
   });
 
   return {
-    answer: answer || (language === 'rw'
-      ? 'Mbabarira, ntashobora gusubiza ubu. Reba ko Ollama irakora (ollama pull llama3.2:3b).'
-      : language === 'fr'
-        ? 'Désolé, je ne peux pas répondre maintenant. Vérifiez qu\'Ollama est en cours d\'exécution.'
-        : 'Sorry, I cannot answer right now. Make sure Ollama is running: run "ollama pull llama3.2:3b" then restart Ollama.'),
+    answer: answer || 'ARITC AI is temporarily unavailable. Please try again in a moment.',
     intent: 'GENERAL',
     requiresConfirmation: false,
   };

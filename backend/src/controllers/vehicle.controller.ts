@@ -162,6 +162,8 @@ export async function updateVehicle(req: AuthenticatedRequest, res: Response, ne
       'name', 'licensePlate', 'fleetNumber', 'assetTag', 'vin', 'engineNumber', 'registrationNumber',
       // Classification
       'vehicleClass', 'vehicleType', 'purpose', 'manufacturer', 'model', 'year', 'trim', 'color',
+      // Status
+      'status', 'engineLocked',
       // Energy
       'energyType', 'fuelCapacity', 'recommendedFuel', 'avgConsumption', 'minFuelAlert',
       'fuelCardNumber', 'preferredStation',

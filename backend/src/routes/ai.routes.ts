@@ -72,7 +72,8 @@ router.get('/status', async (_req: Request, res: Response) => {
 /**
  * POST /api/v1/ai/chat
  * Body: { prompt: string; language?: string }
- * Returns: { answer, action?, requiresConfirmation, language }
+ * Returns: { answer, action?, requiresConfirmation }
+ * Always returns 200 — a friendly message when AI is unavailable, never technical errors.
  */
 router.post('/chat', authenticate, async (req: Request, res: Response) => {
   try {
@@ -88,7 +89,12 @@ router.post('/chat', authenticate, async (req: Request, res: Response) => {
     return res.json(result);
   } catch (err: any) {
     console.error('[AI /chat]', err?.message);
-    return res.status(500).json({ error: 'AI chat failed', detail: err?.message });
+    // Return a friendly message — the frontend should not see raw errors
+    return res.json({
+      answer: 'ARITC AI is temporarily unavailable. Please try again in a moment.',
+      intent: 'ERROR',
+      requiresConfirmation: false,
+    });
   }
 });
 
@@ -141,7 +147,10 @@ router.post('/document/review', authenticate, upload.single('file'), async (req:
     });
   } catch (err: any) {
     console.error('[AI /document/review]', err?.message);
-    return res.status(500).json({ error: 'Document review failed', detail: err?.message });
+    return res.json({
+      summary: 'ARITC AI is temporarily unavailable. Please try again in a moment.',
+      records: [],
+    });
   }
 });
 

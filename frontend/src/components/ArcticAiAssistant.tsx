@@ -3,14 +3,15 @@
 /**
  * ARITC AI Assistant — floating chat widget.
  *
- * Language is auto-detected by the backend from the text the user types.
- * No manual language picker — just start chatting in any language.
- * Supports: English, Français, Kinyarwanda, Kiswahili, Arabic.
+ * - Language auto-detected by backend from the text typed (no picker needed)
+ * - No offline/online indicator visible to users — just "ARITC AI"
+ * - On backend error: shows a neutral "technical issue" message, not Ollama details
+ * - Supports file attachment for document review
  */
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { apiClient } from '@/lib/api';
-import { MessageCircle, X, Send, Paperclip, Bot, User, AlertCircle, CheckCircle, Loader2 } from 'lucide-react';
+import { MessageCircle, X, Send, Paperclip, Bot, User, Loader2, CheckCircle, AlertCircle } from 'lucide-react';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -33,62 +34,46 @@ interface PendingAction {
   [key: string]: unknown;
 }
 
-// All 5 language suggestion sets — shown in a cycle so every language is visible
-const ALL_SUGGESTIONS = [
-  // English
-  'How many vehicles are active?',
-  'Which drivers have unpaid debts?',
-  'Show this month\'s payment summary',
-  // Kinyarwanda
-  'Imodoka zingahe zirakora?',
-  'Ni nde ufite imyenda yo gutanga?',
-  'Erekana inkomoko y\'uyu mwezi',
-  // Français
-  'Combien de véhicules actifs?',
+// Suggestions in all 5 languages — cycle through them
+const SUGGESTIONS = [
+  'How many vehicles are active today?',
+  'Imodoka zingahe zirakora uyu munsi?',
   'Quels chauffeurs ont des dettes impayées?',
-  'Résumé des paiements ce mois',
-  // Kiswahili
-  'Magari mangapi yanafanya kazi?',
-  'Madereva wapi wana madeni?',
-  'Onyesha muhtasari wa malipo',
-  // Arabic
-  'كم سيارة نشطة؟',
-  'أي سائقين لديهم ديون؟',
-  'أعطني ملخص المدفوعات',
+  'Magari mangapi yanafanya kazi leo?',
+  'Show this month\'s payment summary',
+  'Erekana inkomoko y\'uyu mwezi',
+  'Résumé des finances ce mois-ci',
+  'Which vehicles need maintenance?',
 ];
 
 function uid() { return Math.random().toString(36).slice(2, 10); }
 
-function getSuggestions(): string[] {
-  // Pick 3 sequential suggestions starting from a time-based offset
-  const offset = (Math.floor(Date.now() / 60000)) % (ALL_SUGGESTIONS.length - 2);
-  return ALL_SUGGESTIONS.slice(offset, offset + 3);
+function pickSuggestions(): string[] {
+  // Pick 3 based on minute — rotates every minute
+  const offset = Math.floor(Date.now() / 60000) % (SUGGESTIONS.length - 2);
+  return SUGGESTIONS.slice(offset, offset + 3);
 }
+
+// Generic "AI unavailable" message — no technical details
+const UNAVAILABLE_MSG =
+  'ARITC AI is temporarily unavailable. Please try again in a moment.';
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
 export default function ArcticAiAssistant() {
-  const [open, setOpen]               = useState(false);
-  const [messages, setMessages]       = useState<Message[]>([]);
-  const [input, setInput]             = useState('');
-  const [loading, setLoading]         = useState(false);
-  const [aiAvailable, setAiAvailable] = useState<boolean | null>(null);
+  const [open, setOpen]       = useState(false);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [input, setInput]     = useState('');
+  const [loading, setLoading] = useState(false);
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
-  const [uploadFile, setUploadFile]   = useState<File | null>(null);
-  const [suggestions]                 = useState<string[]>(getSuggestions);
+  const [uploadFile, setUploadFile] = useState<File | null>(null);
+  const [suggestions]         = useState<string[]>(pickSuggestions);
 
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef  = useRef<HTMLTextAreaElement>(null);
   const fileRef   = useRef<HTMLInputElement>(null);
 
-  // ── Check AI availability ─────────────────────────────────────────────────
-  useEffect(() => {
-    apiClient.get('/ai/status')
-      .then(r => setAiAvailable(r.data?.available === true))
-      .catch(() => setAiAvailable(false));
-  }, []);
-
-  // ── Scroll to bottom ──────────────────────────────────────────────────────
+  // ── Scroll to latest message ──────────────────────────────────────────────
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, loading]);
@@ -102,9 +87,10 @@ export default function ArcticAiAssistant() {
     setMessages(prev => [...prev, { ...msg, id: uid(), timestamp: new Date() }]);
   }, []);
 
-  const formatTime = (d: Date) => d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const formatTime = (d: Date) =>
+    d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-  // ── Send message — language auto-detected by backend ──────────────────────
+  // ── Send a message — backend auto-detects language ────────────────────────
   const sendMessage = useCallback(async (text?: string) => {
     const prompt = (text ?? input).trim();
     if (!prompt && !uploadFile) return;
@@ -124,18 +110,16 @@ export default function ArcticAiAssistant() {
       if (uploadFile) {
         const form = new FormData();
         form.append('file', uploadFile);
-        // Don't pass language — backend auto-detects from file text
         if (prompt) form.append('prompt', prompt);
         addMessage({ role: 'user', content: `📎 ${uploadFile.name}` });
         setUploadFile(null);
         const { data } = await apiClient.post('/ai/document/review', form, {
           headers: { 'Content-Type': 'multipart/form-data' },
         });
-        answer = data.summary || 'No summary returned.';
+        answer = data.summary || UNAVAILABLE_MSG;
       } else {
-        // No language param sent — backend detects from prompt text
         const { data } = await apiClient.post('/ai/chat', { prompt });
-        answer = data.answer || '';
+        answer = data.answer || UNAVAILABLE_MSG;
         action = data.action;
         requiresConfirmation = !!data.requiresConfirmation;
       }
@@ -143,14 +127,21 @@ export default function ArcticAiAssistant() {
       addMessage({ role: 'assistant', content: answer, action, requiresConfirmation });
       if (requiresConfirmation && action) setPendingAction(action);
     } catch (err: any) {
-      const msg = err?.response?.data?.error || err?.message || 'Unknown error';
-      addMessage({ role: 'assistant', content: `⚠️ ${msg}`, error: true });
+      // Never show Ollama/technical details to the user
+      const status = err?.response?.status;
+      const serverMsg = err?.response?.data?.answer || err?.response?.data?.error;
+      // If the server returned a real answer (e.g. "Ollama not running" in user language), show it
+      // Otherwise show the neutral fallback
+      const display = serverMsg && !serverMsg.toLowerCase().includes('ollama')
+        ? serverMsg
+        : UNAVAILABLE_MSG;
+      addMessage({ role: 'assistant', content: display, error: status !== 503 });
     } finally {
       setLoading(false);
     }
   }, [input, uploadFile, loading, addMessage]);
 
-  // ── Execute confirmed action ───────────────────────────────────────────────
+  // ── Confirm an AI action ──────────────────────────────────────────────────
   const executeAction = useCallback(async (action: PendingAction) => {
     setLoading(true);
     setPendingAction(null);
@@ -161,7 +152,7 @@ export default function ArcticAiAssistant() {
         content: data.success ? `✅ ${data.message}` : `❌ ${data.message || 'Action failed'}`,
       });
     } catch (err: any) {
-      addMessage({ role: 'assistant', content: `❌ ${err?.response?.data?.error || err?.message}`, error: true });
+      addMessage({ role: 'assistant', content: UNAVAILABLE_MSG, error: false });
     } finally {
       setLoading(false);
     }
@@ -180,10 +171,10 @@ export default function ArcticAiAssistant() {
   // ─── Render ───────────────────────────────────────────────────────────────
   return (
     <>
-      {/* FAB */}
+      {/* ── Floating action button ─────────────────────────────────────────── */}
       <button
         onClick={() => setOpen(o => !o)}
-        aria-label="ARITC AI"
+        aria-label="Open ARITC AI"
         className={[
           'fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full shadow-2xl',
           'flex items-center justify-center transition-all duration-300',
@@ -194,60 +185,49 @@ export default function ArcticAiAssistant() {
         {open ? <X size={24} /> : <MessageCircle size={24} />}
       </button>
 
-      {/* Panel */}
+      {/* ── Chat panel ─────────────────────────────────────────────────────── */}
       {open && (
         <div
           className="fixed bottom-24 right-6 z-50 w-[380px] max-w-[calc(100vw-1.5rem)] bg-white dark:bg-gray-900 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 flex flex-col overflow-hidden"
           style={{ height: '540px' }}
         >
-          {/* Header */}
+          {/* Header — just the name, no status indicator */}
           <div className="flex items-center justify-between px-4 py-3 bg-gradient-to-r from-indigo-600 to-purple-700 text-white shrink-0">
-            <div className="flex items-center gap-2">
-              <Bot size={20} />
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center">
+                <Bot size={18} />
+              </div>
               <div>
-                <span className="font-semibold text-sm">ARITC AI</span>
-                <p className="text-[10px] text-indigo-200">Speaks English · Français · Kinyarwanda · Kiswahili · العربية</p>
+                <p className="font-semibold text-sm leading-none">ARITC AI</p>
+                <p className="text-[10px] text-indigo-200 mt-0.5">Your fleet assistant</p>
               </div>
             </div>
-            <div className="flex items-center gap-2">
-              {aiAvailable === true  && <span className="text-[10px] bg-white/20 rounded-full px-2 py-0.5">● Live</span>}
-              {aiAvailable === false && <span className="text-[10px] bg-yellow-400/80 text-yellow-900 rounded-full px-2 py-0.5">Offline</span>}
-              <button onClick={() => setOpen(false)} className="hover:bg-white/20 rounded-full p-1 transition">
-                <X size={16} />
-              </button>
-            </div>
+            <button onClick={() => setOpen(false)} className="hover:bg-white/20 rounded-full p-1.5 transition">
+              <X size={16} />
+            </button>
           </div>
 
-          {/* Messages */}
+          {/* Messages area */}
           <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
 
             {/* Welcome / empty state */}
             {messages.length === 0 && (
               <div className="space-y-3 py-2">
-                <div className="text-center">
-                  <Bot size={34} className="mx-auto text-indigo-500 mb-2" />
-                  <p className="text-sm font-semibold text-gray-700 dark:text-gray-300">ARITC AI Assistant</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 leading-relaxed">
-                    Just type your question in any language.<br />
-                    I'll detect it automatically and reply in the same language.
+                <div className="text-center space-y-1">
+                  <Bot size={36} className="mx-auto text-indigo-500 mb-1" />
+                  <p className="text-sm font-semibold text-gray-800 dark:text-gray-200">Hello! I'm ARITC AI</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed max-w-[260px] mx-auto">
+                    Ask me anything about your fleet. I answer in the same language you write in.
                   </p>
-                  {aiAvailable === false && (
-                    <div className="mt-3 p-3 bg-amber-50 dark:bg-amber-900/20 rounded-xl text-xs text-amber-700 dark:text-amber-400 text-left space-y-1">
-                      <p className="font-semibold">AI offline — Ollama not running</p>
-                      <p>1. Download <a href="https://ollama.com/download" target="_blank" rel="noreferrer" className="underline">ollama.com/download</a></p>
-                      <p>2. Run: <code className="bg-amber-100 dark:bg-amber-900 px-1 rounded">ollama pull llama3.2:3b</code></p>
-                      <p>3. Restart the backend server</p>
-                    </div>
-                  )}
                 </div>
-                <div className="space-y-1.5">
-                  <p className="text-[11px] text-gray-400 dark:text-gray-500 uppercase tracking-wide font-medium">Try asking:</p>
+                <div className="space-y-1.5 pt-1">
+                  <p className="text-[10px] text-gray-400 uppercase tracking-wide font-medium">Try asking:</p>
                   {suggestions.map(s => (
                     <button
                       key={s}
                       onClick={() => sendMessage(s)}
                       disabled={loading}
-                      className="w-full text-left text-xs px-3 py-2 rounded-xl bg-indigo-50 dark:bg-gray-800 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-gray-700 transition disabled:opacity-50"
+                      className="w-full text-left text-xs px-3 py-2 rounded-xl bg-indigo-50 dark:bg-gray-800 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-gray-700 transition disabled:opacity-50 leading-snug"
                     >
                       {s}
                     </button>
@@ -264,20 +244,20 @@ export default function ArcticAiAssistant() {
                   msg.role === 'user'
                     ? 'bg-indigo-600 text-white rounded-br-sm'
                     : msg.error
-                      ? 'bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 rounded-bl-sm border border-red-200 dark:border-red-800'
+                      ? 'bg-orange-50 dark:bg-orange-900/20 text-orange-800 dark:text-orange-300 rounded-bl-sm border border-orange-200 dark:border-orange-800'
                       : 'bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200 rounded-bl-sm',
                 ].join(' ')}>
                   <div className="flex items-start gap-1.5">
                     {msg.role === 'assistant' && (
                       msg.error
-                        ? <AlertCircle size={13} className="mt-0.5 shrink-0 text-red-500" />
+                        ? <AlertCircle size={13} className="mt-0.5 shrink-0 text-orange-500" />
                         : <Bot size={13} className="mt-0.5 shrink-0 text-indigo-500" />
                     )}
                     {msg.role === 'user' && <User size={13} className="mt-0.5 shrink-0 text-indigo-200" />}
                     <span className="whitespace-pre-wrap">{msg.content}</span>
                   </div>
 
-                  {/* Action confirmation */}
+                  {/* Action confirmation buttons */}
                   {msg.requiresConfirmation && msg.action && pendingAction?.type === msg.action.type && (
                     <div className="flex gap-2 mt-2.5">
                       <button
@@ -317,7 +297,7 @@ export default function ArcticAiAssistant() {
             <div ref={bottomRef} />
           </div>
 
-          {/* File preview */}
+          {/* File preview bar */}
           {uploadFile && (
             <div className="px-4 py-2 bg-indigo-50 dark:bg-indigo-900/20 border-t border-indigo-100 dark:border-indigo-800 flex items-center justify-between gap-2 shrink-0">
               <div className="flex items-center gap-2 text-xs text-indigo-700 dark:text-indigo-300 truncate">
@@ -331,13 +311,13 @@ export default function ArcticAiAssistant() {
             </div>
           )}
 
-          {/* Input */}
+          {/* Input area */}
           <div className="px-3 py-3 border-t border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-900 shrink-0">
             <div className="flex items-end gap-2 bg-gray-50 dark:bg-gray-800 rounded-xl px-3 py-2 border border-gray-200 dark:border-gray-600 focus-within:border-indigo-400 transition">
               <button
                 onClick={() => fileRef.current?.click()}
                 className="text-gray-400 hover:text-indigo-500 transition shrink-0 mb-0.5"
-                title="Attach document (PDF, TXT, CSV)"
+                title="Attach document"
               >
                 <Paperclip size={18} />
               </button>
@@ -348,14 +328,14 @@ export default function ArcticAiAssistant() {
                 value={input}
                 onChange={e => setInput(e.target.value)}
                 onKeyDown={handleKey}
-                placeholder="Type in any language… / Écrire dans n'importe quelle langue…"
+                placeholder="Type in any language…"
                 rows={1}
-                className="flex-1 bg-transparent resize-none text-sm text-gray-800 dark:text-gray-200 placeholder-gray-400 dark:placeholder-gray-500 outline-none max-h-28 overflow-y-auto"
+                className="flex-1 bg-transparent resize-none text-sm text-gray-800 dark:text-gray-200 placeholder-gray-400 dark:placeholder-gray-500 outline-none max-h-24 overflow-y-auto"
                 style={{ lineHeight: '1.5' }}
                 onInput={e => {
                   const el = e.currentTarget;
                   el.style.height = 'auto';
-                  el.style.height = `${Math.min(el.scrollHeight, 112)}px`;
+                  el.style.height = `${Math.min(el.scrollHeight, 96)}px`;
                 }}
               />
 
@@ -363,7 +343,6 @@ export default function ArcticAiAssistant() {
                 onClick={() => sendMessage()}
                 disabled={loading || (!input.trim() && !uploadFile)}
                 className="text-indigo-500 hover:text-indigo-700 disabled:text-gray-300 dark:disabled:text-gray-600 transition shrink-0 mb-0.5"
-                title="Send (Enter)"
               >
                 {loading ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}
               </button>

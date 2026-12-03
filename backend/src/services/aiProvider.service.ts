@@ -1,17 +1,35 @@
 /**
  * AI Provider — tries Ollama (local) first, falls back to Anthropic if key is set.
  * No API key needed when Ollama is running.
+ * Auto-starts Ollama on Windows/Mac/Linux if it is installed but not running.
  */
+import { exec } from 'child_process';
+
 export type AiProviderLanguage = 'en' | 'fr' | 'rw' | 'sw' | 'ar';
 
 const OLLAMA_HOST  = process.env.OLLAMA_HOST  || 'http://127.0.0.1:11434';
 const OLLAMA_MODEL = process.env.OLLAMA_MODEL || 'llama3.2:3b';
 
+let _startAttempted = false;
+
+/** Try to launch Ollama if it is installed but not running. Fire-and-forget. */
+function tryStartOllama(): void {
+  if (_startAttempted) return;
+  _startAttempted = true;
+  // `ollama serve` starts the daemon; it exits immediately if already running.
+  const cmd = process.platform === 'win32' ? 'start /B ollama serve' : 'ollama serve &';
+  exec(cmd, (err) => {
+    if (!err) console.info('[AI] Ollama auto-start triggered');
+  });
+}
+
 export async function isLocalAiAvailable(): Promise<boolean> {
   try {
-    const response = await fetch(`${OLLAMA_HOST}/api/tags`, { signal: AbortSignal.timeout(1500) });
+    const response = await fetch(`${OLLAMA_HOST}/api/tags`, { signal: AbortSignal.timeout(2000) });
     return response.ok;
   } catch {
+    // Not reachable — try to wake it up for the next request
+    tryStartOllama();
     return false;
   }
 }
@@ -36,6 +54,7 @@ export async function generateWithLocalAi({ prompt, system, formatJson = false }
     const result = await response.json() as { message?: { content?: string } };
     return result.message?.content?.trim() || null;
   } catch {
+    tryStartOllama();
     return null;
   }
 }
