@@ -99,4 +99,86 @@ router.patch('/:id/lock', authorize('SUPER_ADMIN', 'ADMIN', 'FLEET_MANAGER'), as
   } catch (err) { next(err); }
 });
 
+// ─── Driver assignment history ────────────────────────────────────────────────
+router.get('/:id/assignment-history', async (req: any, res, next) => {
+  try {
+    const vehicle = await prisma.vehicle.findFirst({
+      where: { id: req.params.id, organizationId: req.user.organizationId },
+    });
+    if (!vehicle) { res.status(404).json({ error: 'Vehicle not found' }); return; }
+
+    const history = await prisma.driverAssignment.findMany({
+      where:   { vehicleId: req.params.id },
+      include: {
+        driver: {
+          include: {
+            user: { select: { firstName: true, lastName: true, phone: true, email: true } },
+          },
+        },
+      },
+      orderBy: { startDate: 'desc' },
+    });
+
+    // For each assignment period, fetch expenses & fines incurred on that vehicle
+    const enriched = await Promise.all(history.map(async (a) => {
+      const periodEnd = a.endDate ?? new Date();
+      const [expenses, fines] = await Promise.all([
+        prisma.vehicleExpense.aggregate({
+          where:  { vehicleId: req.params.id, driverId: a.driverId, date: { gte: a.startDate, lte: periodEnd } },
+          _sum:   { amount: true },
+          _count: { id: true },
+        }),
+        prisma.vehicleExpense.aggregate({
+          where:  { vehicleId: req.params.id, driverId: a.driverId, category: 'FINE', date: { gte: a.startDate, lte: periodEnd } },
+          _sum:   { amount: true },
+        }),
+      ]);
+      return {
+        ...a,
+        stats: {
+          totalExpenses: expenses._sum.amount  ?? 0,
+          expenseCount:  expenses._count.id    ?? 0,
+          totalFines:    fines._sum.amount     ?? 0,
+        },
+      };
+    }));
+
+    res.json(enriched);
+  } catch (err) { next(err); }
+});
+
+// ─── GPS installation mark ────────────────────────────────────────────────────
+// SUPER_ADMIN marks vehicles as having GPS hardware installed.
+// ADMIN and FLEET_MANAGER confirm it on their end.
+router.patch('/:id/gps-installed', authorize('SUPER_ADMIN', 'ADMIN', 'FLEET_MANAGER'), async (req: any, res, next) => {
+  try {
+    const vehicle = await prisma.vehicle.findFirst({
+      where: { id: req.params.id, organizationId: req.user.organizationId },
+    });
+    if (!vehicle) { res.status(404).json({ error: 'Vehicle not found' }); return; }
+
+    const gpsInstalled = !!req.body.gpsInstalled;
+    const updated = await prisma.vehicle.update({
+      where: { id: req.params.id },
+      data: {
+        gpsInstalled,
+        gpsConfirmedBy: gpsInstalled ? req.user.userId : null,
+        gpsConfirmedAt: gpsInstalled ? new Date() : null,
+      },
+    });
+
+    auditLog({
+      organizationId: req.user.organizationId,
+      userId:         req.user.userId,
+      action:         gpsInstalled ? 'vehicle.gps_confirmed' : 'vehicle.gps_removed',
+      targetType:     'vehicle',
+      targetId:       vehicle.id,
+      after:          { gpsInstalled, plate: vehicle.licensePlate },
+      ipAddress:      getIp(req),
+    });
+
+    res.json(updated);
+  } catch (err) { next(err); }
+});
+
 export default router;

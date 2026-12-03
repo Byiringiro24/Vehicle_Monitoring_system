@@ -108,7 +108,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </main>
       </div>
 
-      {/* ARITC AI floating assistant */}
+      {/* ARTIC AI floating assistant */}
       <ArcticAiAssistant />
     </div>
   );

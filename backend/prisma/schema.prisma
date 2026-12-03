@@ -427,6 +427,12 @@ model Vehicle {
   status          VehicleStatus  @default(OFFLINE)
   engineLocked    Boolean        @default(false)
 
+  // GPS hardware presence — set by Super Admin, confirmed by Fleet Manager / Admin
+  // This is separate from VehicleStatus: a vehicle can be ACTIVE (operational) without GPS
+  gpsInstalled    Boolean        @default(false)   // GPS device physically installed
+  gpsConfirmedBy  String?        // userId who confirmed GPS installation
+  gpsConfirmedAt  DateTime?      // when it was confirmed
+
   // Energy
   energyType      EnergyType     @default(PETROL)
   fuelCapacity    Float?

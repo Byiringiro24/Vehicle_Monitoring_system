@@ -164,6 +164,8 @@ export async function updateVehicle(req: AuthenticatedRequest, res: Response, ne
       'vehicleClass', 'vehicleType', 'purpose', 'manufacturer', 'model', 'year', 'trim', 'color',
       // Status
       'status', 'engineLocked',
+      // GPS
+      'gpsInstalled', 'gpsConfirmedBy', 'gpsConfirmedAt',
       // Energy
       'energyType', 'fuelCapacity', 'recommendedFuel', 'avgConsumption', 'minFuelAlert',
       'fuelCardNumber', 'preferredStation',

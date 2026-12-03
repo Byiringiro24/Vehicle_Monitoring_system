@@ -164,12 +164,17 @@ export function TopBar({ onMenuClick }: { onMenuClick?: () => void }) {
           </span>
         )}
 
-        {/* Theme toggle */}
+        {/* Theme toggle — cycles: light → dark → system */}
         <button
-          onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-          className="p-2.5 rounded-xl text-slate-600 hover:bg-slate-100 transition border border-slate-200/80 bg-white/70"
+          onClick={() => {
+            if (theme === 'light') setTheme('dark');
+            else if (theme === 'dark') setTheme('system');
+            else setTheme('light');
+          }}
+          className="p-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition border border-slate-200/80 dark:border-slate-600 bg-white/70 dark:bg-slate-800/70"
+          title={theme === 'light' ? 'Switch to dark mode' : theme === 'dark' ? 'Switch to system mode' : 'Switch to light mode'}
           aria-label="Toggle theme">
-          {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+          {theme === 'dark' ? <Sun size={18} /> : theme === 'system' ? <span className="text-xs font-bold">SYS</span> : <Moon size={18} />}
         </button>
 
         {/* Notification bell */}

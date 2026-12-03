@@ -63,8 +63,10 @@ export const NAV_ITEMS: NavItem[] = [
   { href: '/vehicle-report/garage',   label: 'Garage',          icon: 'Wrench',      roles: ['SUPER_ADMIN','ADMIN','FLEET_MANAGER','FINANCE_MANAGER'] },
   { href: '/vehicle-report/fines',    label: 'Fines',           icon: 'AlertTriangle', roles: ['SUPER_ADMIN','ADMIN','FLEET_MANAGER','FINANCE_MANAGER'] },
   { href: '/vehicle-report/reports',  label: 'Vehicle Reports', icon: 'BarChart3',   roles: ['SUPER_ADMIN','ADMIN','FLEET_MANAGER','FINANCE_MANAGER'] },
+  { href: '/vehicle-report/contract', label: 'Contract',        icon: 'FileText',    roles: ['SUPER_ADMIN','ADMIN','FLEET_MANAGER'] },
   { href: '/map',           label: 'Live Map',      icon: 'Map',          roles: ['SUPER_ADMIN','ADMIN','FLEET_MANAGER','VIEWER','AUDITOR'] },
   { href: '/vehicles',      label: 'Vehicles',      icon: 'Truck',        roles: ['SUPER_ADMIN','ADMIN','FLEET_MANAGER','RENTAL_MANAGER','SALES_AGENT','VIEWER','AUDITOR'] },
+  { href: '/my-fleet',      label: 'My Fleet',      icon: 'Layers',       roles: ['FLEET_MANAGER','ADMIN','SUPER_ADMIN'] },
   { href: '/drivers',       label: 'Drivers',       icon: 'UserCheck',    roles: ['SUPER_ADMIN','ADMIN','FLEET_MANAGER'] },
   { href: '/dispatch',      label: 'Dispatch',      icon: 'Navigation',   roles: ['SUPER_ADMIN','ADMIN','FLEET_MANAGER'] },
   { href: '/alerts',        label: 'Alerts',        icon: 'Bell',         roles: ['SUPER_ADMIN','ADMIN','FLEET_MANAGER','COMPLIANCE_OFFICER','VIEWER','AUDITOR'] },
@@ -122,6 +124,7 @@ export const PAGE_ROLES: Record<string, AppRole[]> = {
   '/geofences':             ['SUPER_ADMIN', 'ADMIN', 'FLEET_MANAGER'],
   '/drivers':               ['SUPER_ADMIN', 'ADMIN', 'FLEET_MANAGER'],
   '/dispatch':              ['SUPER_ADMIN', 'ADMIN', 'FLEET_MANAGER'],
+  '/my-fleet':              ['SUPER_ADMIN', 'ADMIN', 'FLEET_MANAGER'],
   '/rentals':               ['SUPER_ADMIN', 'ADMIN', 'RENTAL_MANAGER'],
   '/sales':                 ['SUPER_ADMIN', 'ADMIN', 'SALES_AGENT'],
   '/staff':                 ['SUPER_ADMIN', 'ADMIN', 'HR_MANAGER'],
@@ -133,6 +136,7 @@ export const PAGE_ROLES: Record<string, AppRole[]> = {
   '/vehicle-report/garage': ['SUPER_ADMIN', 'ADMIN', 'FLEET_MANAGER', 'FINANCE_MANAGER'],
   '/vehicle-report/fines':  ['SUPER_ADMIN', 'ADMIN', 'FLEET_MANAGER', 'FINANCE_MANAGER'],
   '/vehicle-report/reports':['SUPER_ADMIN', 'ADMIN', 'FLEET_MANAGER', 'FINANCE_MANAGER'],
+  '/vehicle-report/contract':['SUPER_ADMIN', 'ADMIN', 'FLEET_MANAGER'],
 };
 
 export function canAccess(role: AppRole | string, pathname: string): boolean {

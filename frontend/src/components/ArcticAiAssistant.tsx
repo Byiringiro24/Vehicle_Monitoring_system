@@ -1,10 +1,10 @@
 'use client';
 
 /**
- * ARITC AI Assistant — floating chat widget.
+ * ARTIC AI Assistant — floating chat widget.
  *
  * - Language auto-detected by backend from the text typed (no picker needed)
- * - No offline/online indicator visible to users — just "ARITC AI"
+ * - No offline/online indicator visible to users — just "ARTIC AI"
  * - On backend error: shows a neutral "technical issue" message, not Ollama details
  * - Supports file attachment for document review
  */
@@ -56,7 +56,7 @@ function pickSuggestions(): string[] {
 
 // Generic "AI unavailable" message — no technical details
 const UNAVAILABLE_MSG =
-  'ARITC AI is temporarily unavailable. Please try again in a moment.';
+  'ARTIC AI is temporarily unavailable. Please try again in a moment.';
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
@@ -174,7 +174,7 @@ export default function ArcticAiAssistant() {
       {/* ── Floating action button ─────────────────────────────────────────── */}
       <button
         onClick={() => setOpen(o => !o)}
-        aria-label="Open ARITC AI"
+        aria-label="Open ARTIC AI"
         className={[
           'fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full shadow-2xl',
           'flex items-center justify-center transition-all duration-300',
@@ -198,7 +198,7 @@ export default function ArcticAiAssistant() {
                 <Bot size={18} />
               </div>
               <div>
-                <p className="font-semibold text-sm leading-none">ARITC AI</p>
+                <p className="font-semibold text-sm leading-none">ARTIC AI</p>
                 <p className="text-[10px] text-indigo-200 mt-0.5">Your fleet assistant</p>
               </div>
             </div>
@@ -215,7 +215,7 @@ export default function ArcticAiAssistant() {
               <div className="space-y-3 py-2">
                 <div className="text-center space-y-1">
                   <Bot size={36} className="mx-auto text-indigo-500 mb-1" />
-                  <p className="text-sm font-semibold text-gray-800 dark:text-gray-200">Hello! I'm ARITC AI</p>
+                  <p className="text-sm font-semibold text-gray-800 dark:text-gray-200">Hello! I'm ARTIC AI</p>
                   <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed max-w-[260px] mx-auto">
                     Ask me anything about your fleet. I answer in the same language you write in.
                   </p>

@@ -12,14 +12,14 @@ import {
   DollarSign, Activity, ChevronRight, ChevronDown, Wrench, Globe, FileText,
   Headphones, Navigation, Hammer, ShieldCheck,
   CalendarDays, Users2, UsersRound, CheckSquare, Car, FolderOpen,
-  Bike, ShoppingBag, Tag, Eye, ArrowLeftRight,
+  Bike, ShoppingBag, Tag, Eye, ArrowLeftRight, Layers,
 } from 'lucide-react';
 
 const ICONS: Record<string, React.ElementType> = {
   LayoutDashboard, Truck, Bell, Map, Users, Settings,
   BarChart3, MapPin, UserCheck, User, DollarSign, Activity, Wrench, Globe,
   FileText, Headphones, Navigation, Hammer, ShieldCheck, CalendarDays,
-  Users2, UsersRound, CheckSquare, Car, FolderOpen, Bike, ShoppingBag, Tag, Eye,
+  Users2, UsersRound, CheckSquare, Car, FolderOpen, Bike, ShoppingBag, Tag, Eye, Layers,
 };
 
 // ── Sidebar nav categories ────────────────────────────────────────────────────
@@ -32,7 +32,7 @@ const NAV_GROUPS: { label: string; icon: React.ElementType; paths: string[] }[] 
   {
     label: 'Vehicle Fleet',
     icon:  Truck,
-    paths: ['/vehicles', '/vehicle-report', '/vehicle-report/payments', '/vehicle-report/daily-report', '/vehicle-report/garage', '/vehicle-report/fines', '/vehicle-report/reports', '/map', '/telemetry', '/geofences', '/alerts'],
+    paths: ['/vehicles', '/my-fleet', '/vehicle-report', '/vehicle-report/payments', '/vehicle-report/daily-report', '/vehicle-report/garage', '/vehicle-report/fines', '/vehicle-report/reports', '/vehicle-report/contract', '/map', '/telemetry', '/geofences', '/alerts'],
   },
   {
     label: 'Operations',

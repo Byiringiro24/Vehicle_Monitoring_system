@@ -1,5 +1,5 @@
 /**
- * ARITC AI — core intelligence service
+ * ARTIC AI — core intelligence service
  *
  * Runs entirely locally via Ollama (llama3.2, mistral, gemma2, etc.)
  * No external API key required. Data is read from your PostgreSQL in real-time.
@@ -243,16 +243,17 @@ export async function processAiCommand(prompt: string, reqUser: any, requestedLa
 
   // General question — read org context and ask AI
   const ctx = await buildContext(orgId, role);
-  const system = `You are ARITC AI, an intelligent assistant for ARTIC VMS (fleet & vehicle management system). Answer questions using ONLY the data provided below. Be accurate, concise, and helpful. Never invent data. Respond in ${langName}. Preserve numbers, plate numbers, names, and currencies exactly as shown.`;
-
   const ctxStr = JSON.stringify(ctx).slice(0, 20000);
+  const system = `You are ARTIC AI, an intelligent assistant for ARTIC VMS (fleet & vehicle management system). Answer questions using ONLY the data provided below. Be accurate, concise, and helpful. Never invent data. Respond in ${langName}. Preserve numbers, plate numbers, names, and currencies exactly as shown.`;
+
   const answer = await generateAiText({
     system,
     prompt: `${text}\n\n--- REAL-TIME SYSTEM DATA (${new Date().toISOString()}) ---\n${ctxStr}`,
+    builtInContext: ctxStr,
   });
 
   return {
-    answer: answer || 'ARITC AI is temporarily unavailable. Please try again in a moment.',
+    answer: answer || 'ARTIC AI is temporarily unavailable. Please try again in a moment.',
     intent: 'GENERAL',
     requiresConfirmation: false,
   };

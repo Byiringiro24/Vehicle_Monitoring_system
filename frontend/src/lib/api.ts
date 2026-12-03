@@ -65,15 +65,17 @@ export const authApi = {
 
 // ─── Vehicles ─────────────────────────────────────────────────────────────────
 export const vehicleApi = {
-  list:            (params?: object) => apiClient.get('/vehicles', { params }).then(r => r.data),
-  get:             (id: string)      => apiClient.get(`/vehicles/${id}`).then(r => r.data),
-  create:          (data: object)    => apiClient.post('/vehicles', data).then(r => r.data),
-  update:          (id: string, data: object) => apiClient.put(`/vehicles/${id}`, data).then(r => r.data),
-  delete:          (id: string)      => apiClient.delete(`/vehicles/${id}`),
-  regenerateToken: (id: string)      => apiClient.post(`/vehicles/${id}/regenerate-token`).then(r => r.data),
-  lock:            (id: string, locked: boolean) => apiClient.patch(`/vehicles/${id}/lock`, { locked }).then(r => r.data),
-  gpsPing:         (id: string)      => apiClient.post(`/vehicles/${id}/gps-ping`).then(r => r.data),
-  gpsHistory:      (id: string, params?: object) => apiClient.get(`/vehicles/${id}/gps-history`, { params }).then(r => r.data),
+  list:             (params?: object) => apiClient.get('/vehicles', { params }).then(r => r.data),
+  get:              (id: string)      => apiClient.get(`/vehicles/${id}`).then(r => r.data),
+  create:           (data: object)    => apiClient.post('/vehicles', data).then(r => r.data),
+  update:           (id: string, data: object) => apiClient.put(`/vehicles/${id}`, data).then(r => r.data),
+  delete:           (id: string)      => apiClient.delete(`/vehicles/${id}`),
+  regenerateToken:  (id: string)      => apiClient.post(`/vehicles/${id}/regenerate-token`).then(r => r.data),
+  lock:             (id: string, locked: boolean) => apiClient.patch(`/vehicles/${id}/lock`, { locked }).then(r => r.data),
+  gpsPing:          (id: string)      => apiClient.post(`/vehicles/${id}/gps-ping`).then(r => r.data),
+  gpsHistory:       (id: string, params?: object) => apiClient.get(`/vehicles/${id}/gps-history`, { params }).then(r => r.data),
+  markGpsInstalled: (id: string, installed: boolean) => apiClient.patch(`/vehicles/${id}/gps-installed`, { gpsInstalled: installed }).then(r => r.data),
+  assignmentHistory:(id: string)      => apiClient.get(`/vehicles/${id}/assignment-history`).then(r => r.data),
 };
 
 // ─── Telemetry ────────────────────────────────────────────────────────────────
@@ -97,10 +99,19 @@ export const alertApi = {
 
 // ─── Fleets ───────────────────────────────────────────────────────────────────
 export const fleetApi = {
-  list:   () => apiClient.get('/fleets').then(r => r.data),
-  create: (data: object) => apiClient.post('/fleets', data).then(r => r.data),
-  update: (id: string, data: object) => apiClient.put(`/fleets/${id}`, data).then(r => r.data),
-  delete: (id: string) => apiClient.delete(`/fleets/${id}`),
+  list:            () => apiClient.get('/fleets').then(r => r.data),
+  my:              () => apiClient.get('/fleets/my').then(r => r.data),
+  get:             (id: string) => apiClient.get(`/fleets/${id}`).then(r => r.data),
+  create:          (data: object) => apiClient.post('/fleets', data).then(r => r.data),
+  update:          (id: string, data: object) => apiClient.put(`/fleets/${id}`, data).then(r => r.data),
+  delete:          (id: string) => apiClient.delete(`/fleets/${id}`),
+  assignManager:   (id: string, managerId: string | null) => apiClient.post(`/fleets/${id}/assign-manager`, { managerId }).then(r => r.data),
+  assignVehicles:  (id: string, vehicleIds: string[]) => apiClient.post(`/fleets/${id}/assign-vehicles`, { vehicleIds }).then(r => r.data),
+  moveVehicle:     (fromFleetId: string, vehicleId: string, targetFleetId: string | null) => apiClient.post(`/fleets/${fromFleetId}/move-vehicle`, { vehicleId, targetFleetId }).then(r => r.data),
+  getVehicles:     (id: string, params?: object) => apiClient.get(`/fleets/${id}/vehicles`, { params }).then(r => r.data),
+  assignDriver:    (fleetId: string, vehicleId: string, driverId: string | null) => apiClient.patch(`/fleets/${fleetId}/vehicles/${vehicleId}/assign-driver`, { driverId }).then(r => r.data),
+  // GPS
+  markGps:         (vehicleId: string, installed: boolean) => apiClient.patch(`/vehicles/${vehicleId}/gps-installed`, { gpsInstalled: installed }).then(r => r.data),
 };
 
 // ─── Drivers ─────────────────────────────────────────────────────────────────

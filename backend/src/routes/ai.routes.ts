@@ -1,5 +1,5 @@
 /**
- * ARITC AI routes — local Ollama first, Anthropic fallback.
+ * ARTIC AI routes — local Ollama first, Anthropic fallback.
  * No external API key required when Ollama is running.
  *
  * GET  /api/v1/ai/status           — Ollama availability
@@ -59,9 +59,9 @@ router.get('/status', async (_req: Request, res: Response) => {
       cloud: anthropicConfigured,
       model: local ? (process.env.OLLAMA_MODEL || 'llama3.2:3b') : null,
       message: local
-        ? `ARITC AI ready (local: ${process.env.OLLAMA_MODEL || 'llama3.2:3b'})`
+        ? `ARTIC AI ready (local: ${process.env.OLLAMA_MODEL || 'llama3.2:3b'})`
         : anthropicConfigured
-          ? 'ARITC AI ready (cloud fallback)'
+          ? 'ARTIC AI ready (cloud fallback)'
           : 'AI not available — install Ollama or add ANTHROPIC_API_KEY',
     });
   } catch (err) {
@@ -91,7 +91,7 @@ router.post('/chat', authenticate, async (req: Request, res: Response) => {
     console.error('[AI /chat]', err?.message);
     // Return a friendly message — the frontend should not see raw errors
     return res.json({
-      answer: 'ARITC AI is temporarily unavailable. Please try again in a moment.',
+      answer: 'ARTIC AI is temporarily unavailable. Please try again in a moment.',
       intent: 'ERROR',
       requiresConfirmation: false,
     });
@@ -148,7 +148,7 @@ router.post('/document/review', authenticate, upload.single('file'), async (req:
   } catch (err: any) {
     console.error('[AI /document/review]', err?.message);
     return res.json({
-      summary: 'ARITC AI is temporarily unavailable. Please try again in a moment.',
+      summary: 'ARTIC AI is temporarily unavailable. Please try again in a moment.',
       records: [],
     });
   }
