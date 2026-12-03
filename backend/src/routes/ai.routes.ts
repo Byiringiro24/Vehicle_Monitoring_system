@@ -53,19 +53,22 @@ router.get('/status', async (_req: Request, res: Response) => {
   try {
     const local = await isLocalAiAvailable();
     const anthropicConfigured = !!process.env.ANTHROPIC_API_KEY;
+    // Built-in rule engine is ALWAYS available — so available is always true
     res.json({
-      available: local || anthropicConfigured,
+      available: true,
       local,
       cloud: anthropicConfigured,
       model: local ? (process.env.OLLAMA_MODEL || 'llama3.2:3b') : null,
+      engine: local ? 'ollama' : anthropicConfigured ? 'anthropic' : 'built-in',
       message: local
-        ? `ARTIC AI ready (local: ${process.env.OLLAMA_MODEL || 'llama3.2:3b'})`
+        ? `ARTIC AI ready — Ollama (${process.env.OLLAMA_MODEL || 'llama3.2:3b'})`
         : anthropicConfigured
-          ? 'ARTIC AI ready (cloud fallback)'
-          : 'AI not available — install Ollama or add ANTHROPIC_API_KEY',
+          ? 'ARTIC AI ready — Cloud (Anthropic)'
+          : 'ARTIC AI ready — Built-in engine',
     });
   } catch (err) {
-    res.status(500).json({ available: false, error: 'Status check failed' });
+    // Even on error, built-in is always available
+    res.json({ available: true, local: false, cloud: false, engine: 'built-in', message: 'ARTIC AI ready — Built-in engine' });
   }
 });
 

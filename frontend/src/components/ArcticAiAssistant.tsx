@@ -65,6 +65,7 @@ export default function ArcticAiAssistant() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput]     = useState('');
   const [loading, setLoading] = useState(false);
+  const [engine, setEngine]   = useState<string>('built-in'); // 'ollama' | 'anthropic' | 'built-in'
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [suggestions]         = useState<string[]>(pickSuggestions);
@@ -77,6 +78,13 @@ export default function ArcticAiAssistant() {
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, loading]);
+
+  // ── Fetch engine type once on mount ───────────────────────────────────────
+  useEffect(() => {
+    apiClient.get('/ai/status')
+      .then(r => { if (r.data?.engine) setEngine(r.data.engine); })
+      .catch(() => setEngine('built-in'));
+  }, []);
 
   // ── Focus input when panel opens ──────────────────────────────────────────
   useEffect(() => {
@@ -199,7 +207,13 @@ export default function ArcticAiAssistant() {
               </div>
               <div>
                 <p className="font-semibold text-sm leading-none">ARTIC AI</p>
-                <p className="text-[10px] text-indigo-200 mt-0.5">Your fleet assistant</p>
+                <p className="text-[10px] text-indigo-200 mt-0.5">
+                  {engine === 'ollama'
+                    ? `● Ollama (${typeof window !== 'undefined' ? (process?.env?.NEXT_PUBLIC_OLLAMA_MODEL ?? 'llama3.2:3b') : 'llama3.2:3b'})`
+                    : engine === 'anthropic'
+                      ? '● Claude (cloud)'
+                      : '● Built-in engine'}
+                </p>
               </div>
             </div>
             <button onClick={() => setOpen(false)} className="hover:bg-white/20 rounded-full p-1.5 transition">
