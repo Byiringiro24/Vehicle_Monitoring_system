@@ -81,8 +81,11 @@ export function Sidebar({ onClose }: SidebarProps) {
   const { user, activeRole } = useAuthStore();
   const role = ((activeRole ?? user?.role ?? 'VIEWER')) as AppRole;
 
-  const allItems  = getNavItems('SUPER_ADMIN' as AppRole);
-  const allowed   = new Set(getNavItems(role).map(i => i.href));
+  // Build ONLY the items this role is allowed to see
+  const roleItems = getNavItems(role);
+  const allowed   = new Set(roleItems.map(i => i.href));
+  // Build lookup from href → item (from role-specific list only)
+  const itemMap   = Object.fromEntries(roleItems.map(i => [i.href, i]));
 
   // Which groups are expanded — stored in localStorage
   const [openGroups, setOpenGroups] = useState<Set<string>>(() => {
@@ -114,8 +117,7 @@ export function Sidebar({ onClose }: SidebarProps) {
     });
   }
 
-  // Build a map href→item for fast lookup
-  const itemMap = Object.fromEntries(allItems.map(i => [i.href, i]));
+  // Build a map href→item for fast lookup — already set above as itemMap
 
   return (
     <aside className="w-64 bg-[radial-gradient(circle_at_top_left,_rgba(37,99,235,0.28),_transparent_24%),linear-gradient(180deg,_#0b1220_0%,_#101b35_100%)] text-white flex flex-col shrink-0 shadow-[0_20px_60px_rgba(15,23,42,0.35)] h-full">

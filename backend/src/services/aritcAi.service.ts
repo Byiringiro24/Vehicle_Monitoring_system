@@ -250,6 +250,7 @@ export async function processAiCommand(prompt: string, reqUser: any, requestedLa
     system,
     prompt: `${text}\n\n--- REAL-TIME SYSTEM DATA (${new Date().toISOString()}) ---\n${ctxStr}`,
     builtInContext: ctxStr,
+    originalPrompt: text,   // Pass the clean user question for built-in intent classification
   });
 
   return {
