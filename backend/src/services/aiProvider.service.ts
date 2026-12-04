@@ -142,10 +142,9 @@ const INTENTS: Intent[] = [
     require: [/payment|malipo|inkomoko|paiement|مدفوعات/i,
               /today|daily|leo|uyu munsi|اليوم|summary|muhtasari/i] },
 
-  // 5. Maintenance
+  // 5. Maintenance — broadened to catch "maintenance issues", "maintanance" etc.
   { name: 'maintenance',
-    require: [/maintenance|matengenezo|overdue.*service|due.*service|repair|workshop|garage/i,
-              /vehicles?|magari|imodoka|سيار/i] },
+    require: [/maintenance|matengenezo|overdue.*service|due.*service|repair|workshop|garage|service.*due|needs.*service|isanwa/i] },
 
   // 6. Alerts
   { name: 'alerts',
@@ -182,6 +181,48 @@ const INTENTS: Intent[] = [
     require: [/how many|count|total|combien|zingahe|mangapi|كم|overview|fleet size/i,
               /vehicles?|cars?|fleet|imodoka|magari|meli|سيار/i],
     exclude: [/drivers?|chauffeurs?|umushoferi|dereva|سائق|finance|revenue|income|gps|debt|alert/i] },
+
+  // 13. Greeting / personal
+  { name: 'greeting',
+    require: [/\b(good morning|good afternoon|good evening|hello|hi\b|hey\b|mwaramutse|ijoro ryiza|bonjour|bonsoir|صباح|مساء|habari za asubuhi|habari yako)\b/i] },
+
+  // 14. Help / capabilities
+  { name: 'help',
+    require: [/\b(what can you|how do you|help me|guide me|show me what|capabilities|ushobora|wamfasha|aide.*moi|ما يمكنك|unaweza nini)\b/i] },
+
+  // 15. Driver license expiry
+  { name: 'driver_license',
+    require: [/licen[sc]e|impushya|permis.*conduire|رخصة|leseni/i,
+              /expir|renew|old|drivers?|umushoferi|سائق/i] },
+
+  // 16. Fuel spending / consumption
+  { name: 'fuel_query',
+    require: [/fuel|lisansi|mazutu|carburant|وقود|mafuta/i,
+              /cost|spend|how much|usage|consumption|amafaranga|gharama|kiasi|depense|كم/i] },
+
+  // 17. Trip query
+  { name: 'trip_query',
+    require: [/trips?|ingendo|trajets?|رحلات?|safari/i,
+              /today|completed|delayed|scheduled|uyu munsi|leo|اليوم|aujourd|zilizokamilika/i] },
+
+  // 18. Team members / staff
+  { name: 'team_query',
+    require: [/team|staff|members?|users?|abakozi|équipe|فريق|wafanyakazi/i,
+              /how many|list|count|zingahe|combien|كم|mangapi/i] },
+
+  // 19. Fleet positive — before trip_query to prevent "done/completed" matching trips
+  { name: 'fleet_positive',
+    require: [/good.*day|great.*day|well.*done|progress|achievement|twagezeho|igikorwa.*cyiza|bonne journée|اليوم.*جيد|today.*great|good.*news|all.*trips.*done|completed.*all/i] },
+
+  // 20. Trip query
+  { name: 'trip_query',
+    require: [/\btrips?\b|ingendo|trajets?|رحلات?|safari/i,
+              /today|completed|delayed|scheduled|uyu munsi|leo|اليوم|aujourd|zilizokamilika/i],
+    exclude: [/good.*day|great.*day|well.*done|all.*done|completed.*all/i] },
+
+  // 21. Frustration / stress
+  { name: 'emotional',
+    require: [/overwhelm|stressed|tired|frustrated|worried|confus|ndaniwe|arandenze|débordé|قلق|متعب|too many problem/i] },
 ];
 
 function classifyIntent(prompt: string): string {
@@ -493,7 +534,143 @@ export function generateWithBuiltIn(prompt: string, contextJson: string): string
       });
     }
 
-    // ── Unknown — helpful suggestions ───────────────────────────────────────
+    // ── Greeting ─────────────────────────────────────────────────────────────
+    case 'greeting': {
+      const vs = ctx.vehicleSummary ?? {};
+      const ds = ctx.driverSummary  ?? {};
+      const ms = ctx.motoSummary    ?? {};
+      const org = ctx.organisation?.name ?? 'your company';
+      const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      return pick(lang, {
+        en: `Hello! I'm ARTIC AI, your fleet assistant for ${org}. It's ${time}.\n\n📊 Quick overview:\n• Vehicles: ${vs.total ?? 0} (${vs.active ?? 0} active, ${vs.maintenance ?? 0} in maintenance)\n• Drivers: ${ds.total ?? 0} active\n• Motorcycle fleet: ${ms.total ?? 0} drivers\n\nHow can I help you today?`,
+        fr: `Bonjour! Je suis ARTIC AI, votre assistant fleet pour ${org}.\n\n📊 Vue d'ensemble:\n• Véhicules: ${vs.total ?? 0} (${vs.active ?? 0} actifs)\n• Chauffeurs: ${ds.total ?? 0}\n\nComment puis-je vous aider?`,
+        rw: `Mwaramutse! Ndi ARTIC AI, umufasha wawe w'amamodoka muri ${org}.\n\n📊 Incamake:\n• Imodoka: ${vs.total ?? 0} (${vs.active ?? 0} zirakora)\n• Abashoferi: ${ds.total ?? 0}\n\nNshobora gufasha nte uyu munsi?`,
+        sw: `Habari za asubuhi! Mimi ni ARTIC AI, msaidizi wako wa magari kwa ${org}.\n\n📊 Muhtasari:\n• Magari: ${vs.total ?? 0} (${vs.active ?? 0} yanafanya kazi)\n• Madereva: ${ds.total ?? 0}\n\nNinaweza kukusaidia vipi leo?`,
+        ar: `مرحباً! أنا ARTIC AI، مساعدك لأسطول مركبات ${org}.\n\n📊 نظرة عامة:\n• مركبات: ${vs.total ?? 0} (${vs.active ?? 0} نشطة)\n• سائقون: ${ds.total ?? 0}\n\nكيف يمكنني مساعدتك اليوم؟`,
+      });
+    }
+
+    // ── Help / capabilities ───────────────────────────────────────────────────
+    case 'help': {
+      return pick(lang, {
+        en: `I can help you with:\n\n🚗 **Fleet & Vehicles** — count, list, status, GPS, details by plate\n👤 **Drivers** — count, debts, license expiry, performance\n💰 **Finance** — income, expenses, fuel costs, payment summary\n🔧 **Maintenance** — vehicles due for service\n🚨 **Alerts** — active alerts\n📄 **Documents** — expiring certificates\n\nJust ask in any language — English, Kinyarwanda, Français, Kiswahili, or Arabic.`,
+        fr: `Je peux vous aider avec:\n\n🚗 **Flotte** — véhicules, statuts, GPS\n👤 **Chauffeurs** — dettes, permis\n💰 **Finance** — revenus, dépenses\n🔧 **Maintenance** — véhicules à entretenir\n🚨 **Alertes** — alertes actives\n\nPosez vos questions dans n'importe quelle langue.`,
+        rw: `Nshobora gufasha muri:\n\n🚗 **Imodoka** — umubare, imiterere, GPS\n👤 **Abashoferi** — imyenda, impushya\n💰 **Amafaranga** — inkomoko, ibyakoreshejwe\n🔧 **Isanwa** — imodoka zigiye gukanika\n🚨 **Amakuru** — amakuru mashya\n\nBaza mu rurimi urwo arirwo rwose.`,
+        sw: `Ninaweza kukusaidia na:\n\n🚗 **Magari** — idadi, hali, GPS\n👤 **Madereva** — madeni, leseni\n💰 **Fedha** — mapato, gharama\n🔧 **Matengenezo** — magari yanayohitaji huduma\n🚨 **Tahadhari** — tahadhari za sasa\n\nUliza kwa lugha yoyote.`,
+        ar: `يمكنني مساعدتك في:\n\n🚗 **المركبات** — العدد، الحالة، GPS\n👤 **السائقون** — الديون، الرخص\n💰 **المالية** — الدخل، المصروفات\n🔧 **الصيانة** — مركبات بحاجة للصيانة\n🚨 **التنبيهات** — التنبيهات النشطة\n\nاسأل بأي لغة تريد.`,
+      });
+    }
+
+    // ── Emotional / stress ────────────────────────────────────────────────────
+    case 'emotional': {
+      const vs = ctx.vehicleSummary ?? {};
+      const al = ctx.alertSummary   ?? { total: 0 };
+      const urgent: string[] = [];
+      if ((al.total ?? 0) > 0) urgent.push(`${al.total} active alert(s)`);
+      if ((vs.maintenance ?? 0) > 0) urgent.push(`${vs.maintenance} vehicle(s) in maintenance`);
+      return pick(lang, {
+        en: `I hear you — managing a fleet takes real effort. Let's break it down.\n\n${urgent.length ? `⚠️ Most urgent right now:\n${urgent.map(u => `• ${u}`).join('\n')}\n\n` : ''}What would you like to tackle first? I can show you vehicles, driver status, today's payments, or anything else.`,
+        fr: `Je comprends — gérer une flotte est exigeant. Reprenons ensemble.\n\n${urgent.length ? `⚠️ Points urgents:\n${urgent.map(u => `• ${u}`).join('\n')}\n\n` : ''}Par quoi souhaitez-vous commencer?`,
+        rw: `Numva neza — gucunga amamodoka ni akazi gakomeye. Duganire ntaruka.\n\n${urgent.length ? `⚠️ Ibikenewe gukorwa mbere:\n${urgent.map(u => `• ${u}`).join('\n')}\n\n` : ''}Ni iki twatangira?`,
+        sw: `Naelewa — kusimamia magari ni kazi ngumu. Hebu tuanze kidogo kidogo.\n\n${urgent.length ? `⚠️ Mambo ya dharura:\n${urgent.map(u => `• ${u}`).join('\n')}\n\n` : ''}Unataka tuanze na nini?`,
+        ar: `أفهم ذلك — إدارة الأسطول تتطلب جهداً كبيراً. دعنا نبدأ خطوة بخطوة.\n\n${urgent.length ? `⚠️ الأولويات الآن:\n${urgent.map(u => `• ${u}`).join('\n')}\n\n` : ''}بماذا تريد أن نبدأ؟`,
+      });
+    }
+
+    // ── Fleet positive / good day ────────────────────────────────────────────
+    case 'fleet_positive': {
+      const vs = ctx.vehicleSummary ?? {};
+      return pick(lang, {
+        en: `That's great to hear! 🎉\n\nHere's your fleet at a glance:\n• ${vs.active ?? 0} vehicles operational\n• ${vs.total ?? 0} total fleet size\n• ${vs.withGps ?? 0} vehicles with GPS\n\nKeep up the good work! What would you like to review or report on?`,
+        fr: `C'est excellent! 🎉\n\nVotre flotte en bref:\n• ${vs.active ?? 0} véhicules opérationnels\n• Flotte totale: ${vs.total ?? 0}\n\nContinuez sur cette lancée!`,
+        rw: `Byiza cyane! 🎉\n\nImodoka zacu ubu:\n• ${vs.active ?? 0} zirakora neza\n• Zose hamwe: ${vs.total ?? 0}\n\nMurakoze kugira imikorere myiza!`,
+        sw: `Vizuri sana! 🎉\n\nHali ya magari sasa:\n• ${vs.active ?? 0} yanafanya kazi\n• Jumla: ${vs.total ?? 0}\n\nEndelea na kazi nzuri!`,
+        ar: `رائع! 🎉\n\nنظرة على أسطولك:\n• ${vs.active ?? 0} مركبة تعمل\n• الإجمالي: ${vs.total ?? 0}\n\nاستمر في هذا الأداء الجيد!`,
+      });
+    }
+
+    // ── Driver license expiry ────────────────────────────────────────────────
+    case 'driver_license': {
+      const soon = new Date(Date.now() + 30 * 86400000);
+      const expiring = d.list.filter((x: any) => x.licenseExpiry && new Date(x.licenseExpiry) < soon);
+      if (!expiring.length) {
+        return pick(lang, {
+          en: '✅ All driver licenses are valid for the next 30 days.',
+          fr: '✅ Tous les permis de conduire sont valides pour les 30 prochains jours.',
+          rw: '✅ Impushya z\'abashoferi bose zirahari mu minsi 30 iri imbere.',
+          sw: '✅ Leseni zote za madereva ziko sahihi kwa siku 30 zijazo.',
+          ar: '✅ جميع رخص القيادة صالحة خلال الـ30 يوماً القادمة.',
+        });
+      }
+      const lines = expiring.slice(0, 10).map((x: any) =>
+        `• ${x.name} — expires ${x.licenseExpiry ? new Date(x.licenseExpiry).toLocaleDateString() : '?'}`
+      ).join('\n');
+      return pick(lang, {
+        en: `⚠️ ${expiring.length} driver(s) with licenses expiring soon:\n${lines}`,
+        fr: `⚠️ ${expiring.length} permis expirant bientôt:\n${lines}`,
+        rw: `⚠️ Abashoferi ${expiring.length} bafite impushya zigiye kurangira:\n${lines}`,
+        sw: `⚠️ Madereva ${expiring.length} wenye leseni zinaisha:\n${lines}`,
+        ar: `⚠️ ${expiring.length} سائق لديهم رخص تنتهي قريباً:\n${lines}`,
+      });
+    }
+
+    // ── Fuel query ───────────────────────────────────────────────────────────
+    case 'fuel_query': {
+      if (!fin) {
+        return pick(lang, {
+          en: 'Fuel data is not available for your role.',
+          fr: 'Les données de carburant ne sont pas disponibles.',
+          rw: 'Amakuru ya lisansi ntaboneka.',
+          sw: 'Data ya mafuta haipatikani.',
+          ar: 'بيانات الوقود غير متاحة.',
+        });
+      }
+      const cur = ctx.organisation?.currency ?? 'RWF';
+      return pick(lang, {
+        en: `⛽ Fuel expenses: **${fmt(fin.fuelExpenses ?? 0, cur)}**\n\nTotal expenses breakdown:\n• Fuel: ${fmt(fin.fuelExpenses ?? 0, cur)}\n• All expenses: ${fmt(fin.totalExpenses ?? 0, cur)}`,
+        fr: `⛽ Dépenses carburant: **${fmt(fin.fuelExpenses ?? 0, cur)}**`,
+        rw: `⛽ Amafaranga ya lisansi: **${fmt(fin.fuelExpenses ?? 0, cur)}**`,
+        sw: `⛽ Gharama za mafuta: **${fmt(fin.fuelExpenses ?? 0, cur)}**`,
+        ar: `⛽ مصاريف الوقود: **${fmt(fin.fuelExpenses ?? 0, cur)}**`,
+      });
+    }
+
+    // ── Trip query ───────────────────────────────────────────────────────────
+    case 'trip_query': {
+      return pick(lang, {
+        en: 'Trip data is available on the Dispatch and Reports pages. Ask me "how many drivers?" or "vehicle status" for fleet questions I can answer directly from here.',
+        fr: 'Les données de trajet sont disponibles dans Dispatch et Rapports.',
+        rw: 'Amakuru y\'ingendo ariboneka muri Dispatch na Raporo.',
+        sw: 'Data ya safari inapatikana kwenye kurasa za Dispatch na Ripoti.',
+        ar: 'بيانات الرحلات متوفرة في صفحات Dispatch والتقارير.',
+      });
+    }
+
+    // ── Team members ─────────────────────────────────────────────────────────
+    case 'team_query': {
+      const team = ctx.teamMembers;
+      if (!team) {
+        return pick(lang, {
+          en: 'Team data is only available to Admin roles.',
+          fr: 'Les données d\'équipe sont réservées aux administrateurs.',
+          rw: 'Amakuru y\'abakozi araboneka na ADMIN gusa.',
+          sw: 'Data ya timu inapatikana kwa Admin tu.',
+          ar: 'بيانات الفريق متاحة للمسؤولين فقط.',
+        });
+      }
+      const byRole: Record<string, number> = {};
+      team.list.forEach((u: any) => { byRole[u.role] = (byRole[u.role] ?? 0) + 1; });
+      const breakdown = Object.entries(byRole).map(([r, c]) => `• ${r}: ${c}`).join('\n');
+      return pick(lang, {
+        en: `👥 Team: **${team.count} members**\n${breakdown}`,
+        fr: `👥 Équipe: **${team.count} membres**\n${breakdown}`,
+        rw: `👥 Abakozi: **${team.count}**\n${breakdown}`,
+        sw: `👥 Timu: **${team.count} wanachama**\n${breakdown}`,
+        ar: `👥 الفريق: **${team.count} أعضاء**\n${breakdown}`,
+      });
+    }
+
+    // ── Unknown — helpful suggestions ────────────────────────────────────────
     default: {
       // Build a helpful summary of what we know
       const summary: string[] = [];
