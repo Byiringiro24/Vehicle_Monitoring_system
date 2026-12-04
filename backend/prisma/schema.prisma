@@ -149,6 +149,19 @@ enum ContractStatus {
   PENDING
 }
 
+// ─── Moto Driver Contract Types ───────────────────────────────────────────────
+
+enum MotoDriverContractType {
+  VERSEMENT   // Driver pays the company: daily/weekly/monthly rate (AMASEZERANO)
+  SALARY      // Company pays the driver a fixed salary (employment contract)
+}
+
+enum VersementFrequency {
+  DAILY
+  WEEKLY
+  MONTHLY
+}
+
 enum PaymentStatus {
   PENDING
   PAID
@@ -1869,6 +1882,13 @@ model MotoDriver {
   weeklyRate     Float     @default(42000)  // 7000 × 6 days
   paymentType    String    @default("DAILY")  // DAILY | WEEKLY | MONTHLY
   paymentDeadline String   @default("21:00")  // due by 9 PM per contract
+  // ── Contract type distinction ─────────────────────────────────────────────
+  // VERSEMENT: driver pays the company a fixed rate (uses AMASEZERANO template)
+  // SALARY:    company pays the driver a fixed monthly/periodic salary
+  contractType        MotoDriverContractType @default(VERSEMENT)
+  versementFrequency  VersementFrequency     @default(DAILY)
+  salaryAmount        Float?    // only for SALARY drivers
+  salaryPayDay        Int?      // day of month salary is paid (1-31), for SALARY
   // Status
   status         String    @default("ACTIVE")  // ACTIVE | INACTIVE | SUSPENDED
   totalDebt      Float     @default(0)   // running debt balance

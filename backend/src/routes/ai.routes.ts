@@ -89,7 +89,11 @@ router.post('/chat', authenticate, async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'prompt exceeds 2000 characters' });
     }
 
-    const result = await processAiCommand(prompt.trim(), (req as any).user, language);
+    // Read AI mode from header (sent by widget), default to 'simple'
+    const rawMode = (req.headers['x-ai-mode'] as string || 'simple').toLowerCase();
+    const aiMode = (['simple','medium','high'].includes(rawMode) ? rawMode : 'simple') as 'simple' | 'medium' | 'high';
+
+    const result = await processAiCommand(prompt.trim(), (req as any).user, language, aiMode);
     return res.json(result);
   } catch (err: any) {
     console.error('[AI /chat]', err?.message);

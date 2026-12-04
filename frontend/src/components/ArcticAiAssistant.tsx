@@ -3,16 +3,22 @@
 /**
  * ARTIC AI Assistant — floating chat widget.
  *
- * - Language auto-detected by backend from the text typed (no picker needed)
- * - No offline/online indicator visible to users — just "ARTIC AI"
- * - On backend error: shows a neutral "technical issue" message, not Ollama details
- * - Supports file attachment for document review
+ * Features:
+ * - Language auto-detected by backend from text typed
+ * - Mode selector: Simple / Medium / High (stored in localStorage)
+ * - Categorized file attachment picker (like ChatGPT)
+ * - No technical messages (Ollama, API keys, engine names) shown to users
+ * - Feedback system (👍 👎 ⚠️)
  */
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { apiClient } from '@/lib/api';
 import { useAuthStore } from '@/store/authStore';
-import { MessageCircle, X, Send, Paperclip, Bot, User, Loader2, CheckCircle, AlertCircle } from 'lucide-react';
+import {
+  MessageCircle, X, Send, Paperclip, Bot, User, Loader2,
+  CheckCircle, AlertCircle, Settings, Image, FileText,
+  FileSpreadsheet, File, ChevronDown,
+} from 'lucide-react';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -35,7 +41,62 @@ interface PendingAction {
   [key: string]: unknown;
 }
 
-// Role-specific suggestions — shown when user opens the AI widget
+type AiMode = 'simple' | 'medium' | 'high';
+
+const MODE_LABELS: Record<AiMode, string> = {
+  simple: 'Simple',
+  medium: 'Medium',
+  high:   'High',
+};
+
+const MODE_DESC: Record<AiMode, string> = {
+  simple: 'Built-in fleet intelligence — fast and always available',
+  medium: 'Enhanced reasoning with deeper analysis',
+  high:   'Advanced AI with full business intelligence',
+};
+
+// File categories for the picker
+interface FileCategory {
+  label: string;
+  icon: React.ReactNode;
+  accept: string;
+  description: string;
+}
+
+const FILE_CATEGORIES: FileCategory[] = [
+  {
+    label: 'Photos & Images',
+    icon: <Image size={16} />,
+    accept: 'image/*',
+    description: 'JPG, PNG, GIF, WebP',
+  },
+  {
+    label: 'PDF Documents',
+    icon: <FileText size={16} />,
+    accept: '.pdf',
+    description: 'Contracts, reports, certificates',
+  },
+  {
+    label: 'Word Documents',
+    icon: <File size={16} />,
+    accept: '.doc,.docx',
+    description: 'Microsoft Word files',
+  },
+  {
+    label: 'Excel Spreadsheets',
+    icon: <FileSpreadsheet size={16} />,
+    accept: '.xls,.xlsx',
+    description: 'Spreadsheets and data tables',
+  },
+  {
+    label: 'Data Files',
+    icon: <FileText size={16} />,
+    accept: '.csv,.json,.txt',
+    description: 'CSV, JSON, text files',
+  },
+];
+
+// Role-specific suggestions
 const ROLE_SUGGESTIONS: Record<string, string[]> = {
   ADMIN:              ['How many vehicles are active?', 'Show finance summary', 'Which drivers have debt?'],
   FLEET_MANAGER:      ['Show my fleet vehicles', 'Vehicles in maintenance?', 'Which drivers have debt?'],
@@ -58,9 +119,7 @@ const DEFAULT_SUGGESTIONS = [
 
 function uid() { return Math.random().toString(36).slice(2, 10); }
 
-// Generic "AI unavailable" message — no technical details
-const UNAVAILABLE_MSG =
-  'ARTIC AI is temporarily unavailable. Please try again in a moment.';
+const UNAVAILABLE_MSG = 'ARTIC AI is temporarily unavailable. Please try again in a moment.';
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
@@ -72,33 +131,57 @@ export default function ArcticAiAssistant() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput]     = useState('');
   const [loading, setLoading] = useState(false);
-  const [engine, setEngine]   = useState<string>('built-in');
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
   const [uploadFile, setUploadFile] = useState<File | null>(null);
 
-  // Role-specific suggestions (recalculated when role changes)
+  // Mode selector
+  const [mode, setMode] = useState<AiMode>(() => {
+    if (typeof window !== 'undefined') {
+      return (localStorage.getItem('artic_ai_mode') as AiMode) ?? 'simple';
+    }
+    return 'simple';
+  });
+  const [showModeMenu, setShowModeMenu] = useState(false);
+
+  // File picker
+  const [showFilePicker, setShowFilePicker] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [fileAccept, setFileAccept] = useState('*');
+
   const suggestions = ROLE_SUGGESTIONS[role] ?? DEFAULT_SUGGESTIONS;
 
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef  = useRef<HTMLTextAreaElement>(null);
-  const fileRef   = useRef<HTMLInputElement>(null);
+  const modeMenuRef = useRef<HTMLDivElement>(null);
+  const filePickerRef = useRef<HTMLDivElement>(null);
 
-  // ── Scroll to latest message ──────────────────────────────────────────────
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, loading]);
 
-  // ── Fetch engine type once on mount ───────────────────────────────────────
-  useEffect(() => {
-    apiClient.get('/ai/status')
-      .then(r => { if (r.data?.engine) setEngine(r.data.engine); })
-      .catch(() => setEngine('built-in'));
-  }, []);
-
-  // ── Focus input when panel opens ──────────────────────────────────────────
   useEffect(() => {
     if (open) setTimeout(() => inputRef.current?.focus(), 120);
   }, [open]);
+
+  // Close dropdowns on outside click
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (modeMenuRef.current && !modeMenuRef.current.contains(e.target as Node)) {
+        setShowModeMenu(false);
+      }
+      if (filePickerRef.current && !filePickerRef.current.contains(e.target as Node)) {
+        setShowFilePicker(false);
+      }
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
+
+  const setModeAndSave = (m: AiMode) => {
+    setMode(m);
+    localStorage.setItem('artic_ai_mode', m);
+    setShowModeMenu(false);
+  };
 
   const addMessage = useCallback((msg: Omit<Message, 'id' | 'timestamp'>) => {
     setMessages(prev => [...prev, { ...msg, id: uid(), timestamp: new Date() }]);
@@ -107,7 +190,7 @@ export default function ArcticAiAssistant() {
   const formatTime = (d: Date) =>
     d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-  // ── Send a message — backend auto-detects language ────────────────────────
+  // ── Send a message ─────────────────────────────────────────────────────────
   const sendMessage = useCallback(async (text?: string) => {
     const prompt = (text ?? input).trim();
     if (!prompt && !uploadFile) return;
@@ -131,11 +214,13 @@ export default function ArcticAiAssistant() {
         addMessage({ role: 'user', content: `📎 ${uploadFile.name}` });
         setUploadFile(null);
         const { data } = await apiClient.post('/ai/document/review', form, {
-          headers: { 'Content-Type': 'multipart/form-data' },
+          headers: { 'Content-Type': 'multipart/form-data', 'x-ai-mode': mode },
         });
         answer = data.summary || UNAVAILABLE_MSG;
       } else {
-        const { data } = await apiClient.post('/ai/chat', { prompt });
+        const { data } = await apiClient.post('/ai/chat', { prompt }, {
+          headers: { 'x-ai-mode': mode },
+        });
         answer = data.answer || UNAVAILABLE_MSG;
         action = data.action;
         requiresConfirmation = !!data.requiresConfirmation;
@@ -144,21 +229,19 @@ export default function ArcticAiAssistant() {
       addMessage({ role: 'assistant', content: answer, action, requiresConfirmation });
       if (requiresConfirmation && action) setPendingAction(action);
     } catch (err: any) {
-      // Never show Ollama/technical details to the user
-      const status = err?.response?.status;
       const serverMsg = err?.response?.data?.answer || err?.response?.data?.error;
-      // If the server returned a real answer (e.g. "Ollama not running" in user language), show it
-      // Otherwise show the neutral fallback
-      const display = serverMsg && !serverMsg.toLowerCase().includes('ollama')
-        ? serverMsg
-        : UNAVAILABLE_MSG;
-      addMessage({ role: 'assistant', content: display, error: status !== 503 });
+      // Never pass through technical error messages containing "ollama", "api_key", etc.
+      const isTechnical = serverMsg && (
+        /ollama|anthropic|api.?key|llm|model.*not.*found/i.test(serverMsg)
+      );
+      const display = serverMsg && !isTechnical ? serverMsg : UNAVAILABLE_MSG;
+      addMessage({ role: 'assistant', content: display, error: true });
     } finally {
       setLoading(false);
     }
-  }, [input, uploadFile, loading, addMessage]);
+  }, [input, uploadFile, loading, addMessage, mode]);
 
-  // ── Submit feedback on AI response ───────────────────────────────────────
+  // ── Submit feedback ────────────────────────────────────────────────────────
   const submitFeedback = useCallback(async (msg: Message, rating: 'helpful' | 'unhelpful' | 'incorrect') => {
     const msgIndex = messages.indexOf(msg);
     const userMsg  = messages.slice(0, msgIndex).reverse().find(m => m.role === 'user');
@@ -171,7 +254,7 @@ export default function ArcticAiAssistant() {
     } catch {}
   }, [messages]);
 
-  // ── Confirm an AI action ──────────────────────────────────────────────────
+  // ── Confirm an AI action ───────────────────────────────────────────────────
   const executeAction = useCallback(async (action: PendingAction) => {
     setLoading(true);
     setPendingAction(null);
@@ -181,7 +264,7 @@ export default function ArcticAiAssistant() {
         role: 'assistant',
         content: data.success ? `✅ ${data.message}` : `❌ ${data.message || 'Action failed'}`,
       });
-    } catch (err: any) {
+    } catch {
       addMessage({ role: 'assistant', content: UNAVAILABLE_MSG, error: false });
     } finally {
       setLoading(false);
@@ -196,6 +279,20 @@ export default function ArcticAiAssistant() {
     const f = e.target.files?.[0];
     if (f) setUploadFile(f);
     e.target.value = '';
+  };
+
+  const openFilePicker = (category: FileCategory) => {
+    setFileAccept(category.accept);
+    setShowFilePicker(false);
+    // small delay to let accept attr update
+    setTimeout(() => fileRef.current?.click(), 50);
+  };
+
+  // ─── Mode pill color ───────────────────────────────────────────────────────
+  const modePillColor: Record<AiMode, string> = {
+    simple: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300',
+    medium: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
+    high:   'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300',
   };
 
   // ─── Render ───────────────────────────────────────────────────────────────
@@ -219,9 +316,9 @@ export default function ArcticAiAssistant() {
       {open && (
         <div
           className="fixed bottom-24 right-6 z-50 w-[380px] max-w-[calc(100vw-1.5rem)] bg-white dark:bg-gray-900 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 flex flex-col overflow-hidden"
-          style={{ height: '540px' }}
+          style={{ height: '560px' }}
         >
-          {/* Header — just the name, no status indicator */}
+          {/* ── Header ───────────────────────────────────────────────────── */}
           <div className="flex items-center justify-between px-4 py-3 bg-gradient-to-r from-indigo-600 to-purple-700 text-white shrink-0">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center">
@@ -229,21 +326,55 @@ export default function ArcticAiAssistant() {
               </div>
               <div>
                 <p className="font-semibold text-sm leading-none">ARTIC AI</p>
-                <p className="text-[10px] text-indigo-200 mt-0.5">
-                  {engine === 'ollama'
-                    ? `● Ollama (${typeof window !== 'undefined' ? (process?.env?.NEXT_PUBLIC_OLLAMA_MODEL ?? 'llama3.2:3b') : 'llama3.2:3b'})`
-                    : engine === 'anthropic'
-                      ? '● Claude (cloud)'
-                      : '● Built-in engine'}
-                </p>
+                <p className="text-[10px] text-indigo-200 mt-0.5">Your fleet & business assistant</p>
               </div>
             </div>
-            <button onClick={() => setOpen(false)} className="hover:bg-white/20 rounded-full p-1.5 transition">
-              <X size={16} />
-            </button>
+
+            <div className="flex items-center gap-1.5">
+              {/* Mode selector */}
+              <div className="relative" ref={modeMenuRef}>
+                <button
+                  onClick={() => setShowModeMenu(v => !v)}
+                  className="flex items-center gap-1 text-[11px] font-medium bg-white/15 hover:bg-white/25 px-2.5 py-1 rounded-full transition"
+                  title="AI Mode"
+                >
+                  {MODE_LABELS[mode]}
+                  <ChevronDown size={11} />
+                </button>
+                {showModeMenu && (
+                  <div className="absolute right-0 top-full mt-1.5 w-64 bg-white dark:bg-gray-800 rounded-xl shadow-xl border border-gray-200 dark:border-gray-600 overflow-hidden z-10">
+                    <div className="px-3 py-2 border-b border-gray-100 dark:border-gray-700">
+                      <p className="text-xs font-semibold text-gray-600 dark:text-gray-400">AI Mode</p>
+                    </div>
+                    {(Object.keys(MODE_LABELS) as AiMode[]).map(m => (
+                      <button
+                        key={m}
+                        onClick={() => setModeAndSave(m)}
+                        className={[
+                          'w-full text-left px-3 py-2.5 flex items-start gap-3 hover:bg-gray-50 dark:hover:bg-gray-700 transition',
+                          mode === m ? 'bg-indigo-50 dark:bg-indigo-900/20' : '',
+                        ].join(' ')}
+                      >
+                        <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full mt-0.5 ${modePillColor[m]}`}>
+                          {MODE_LABELS[m]}
+                        </span>
+                        <div>
+                          <p className="text-xs font-medium text-gray-700 dark:text-gray-300">{MODE_LABELS[m]} Mode</p>
+                          <p className="text-[10px] text-gray-500 dark:text-gray-500 leading-snug">{MODE_DESC[m]}</p>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <button onClick={() => setOpen(false)} className="hover:bg-white/20 rounded-full p-1.5 transition ml-1">
+                <X size={16} />
+              </button>
+            </div>
           </div>
 
-          {/* Messages area */}
+          {/* ── Messages area ────────────────────────────────────────────── */}
           <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
 
             {/* Welcome / empty state */}
@@ -317,7 +448,7 @@ export default function ArcticAiAssistant() {
                     {formatTime(msg.timestamp)}
                   </p>
 
-                  {/* Feedback buttons — only on assistant messages */}
+                  {/* Feedback buttons */}
                   {msg.role === 'assistant' && !msg.error && (
                     <div className="flex gap-1 mt-1">
                       <button onClick={() => submitFeedback(msg, 'helpful')}
@@ -340,7 +471,7 @@ export default function ArcticAiAssistant() {
               <div className="flex justify-start">
                 <div className="bg-gray-100 dark:bg-gray-800 rounded-2xl rounded-bl-sm px-4 py-2.5 flex items-center gap-2">
                   <Loader2 size={14} className="animate-spin text-indigo-500" />
-                  <span className="text-xs text-gray-500 dark:text-gray-400">Thinking…</span>
+                  <span className="text-xs text-gray-500 dark:text-gray-400">ARTIC AI is thinking…</span>
                 </div>
               </div>
             )}
@@ -348,7 +479,7 @@ export default function ArcticAiAssistant() {
             <div ref={bottomRef} />
           </div>
 
-          {/* File preview bar */}
+          {/* ── File preview bar ──────────────────────────────────────────── */}
           {uploadFile && (
             <div className="px-4 py-2 bg-indigo-50 dark:bg-indigo-900/20 border-t border-indigo-100 dark:border-indigo-800 flex items-center justify-between gap-2 shrink-0">
               <div className="flex items-center gap-2 text-xs text-indigo-700 dark:text-indigo-300 truncate">
@@ -362,17 +493,44 @@ export default function ArcticAiAssistant() {
             </div>
           )}
 
-          {/* Input area */}
+          {/* ── Input area ────────────────────────────────────────────────── */}
           <div className="px-3 py-3 border-t border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-900 shrink-0">
-            <div className="flex items-end gap-2 bg-gray-50 dark:bg-gray-800 rounded-xl px-3 py-2 border border-gray-200 dark:border-gray-600 focus-within:border-indigo-400 transition">
-              <button
-                onClick={() => fileRef.current?.click()}
-                className="text-gray-400 hover:text-indigo-500 transition shrink-0 mb-0.5"
-                title="Attach document"
-              >
-                <Paperclip size={18} />
-              </button>
-              <input ref={fileRef} type="file" accept=".pdf,.txt,.csv,.doc,.docx" className="hidden" onChange={onFileChange} />
+            <div className="flex items-end gap-2 bg-gray-50 dark:bg-gray-800 rounded-xl px-3 py-2 border border-gray-200 dark:border-gray-600 focus-within:border-indigo-400 transition relative">
+
+              {/* File attachment button with picker */}
+              <div className="relative shrink-0 mb-0.5" ref={filePickerRef}>
+                <button
+                  onClick={() => setShowFilePicker(v => !v)}
+                  className="text-gray-400 hover:text-indigo-500 transition"
+                  title="Attach file"
+                >
+                  <Paperclip size={18} />
+                </button>
+
+                {showFilePicker && (
+                  <div className="absolute bottom-full left-0 mb-2 w-56 bg-white dark:bg-gray-800 rounded-xl shadow-xl border border-gray-200 dark:border-gray-600 overflow-hidden z-20">
+                    <div className="px-3 py-2 border-b border-gray-100 dark:border-gray-700">
+                      <p className="text-[11px] font-semibold text-gray-600 dark:text-gray-400">Attach a file</p>
+                    </div>
+                    {FILE_CATEGORIES.map(cat => (
+                      <button
+                        key={cat.label}
+                        onClick={() => openFilePicker(cat)}
+                        className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-gray-50 dark:hover:bg-gray-700 transition text-left"
+                      >
+                        <span className="text-indigo-500 shrink-0">{cat.icon}</span>
+                        <div>
+                          <p className="text-xs font-medium text-gray-700 dark:text-gray-300">{cat.label}</p>
+                          <p className="text-[10px] text-gray-400 dark:text-gray-500">{cat.description}</p>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Hidden file input — accept updated dynamically */}
+              <input ref={fileRef} type="file" accept={fileAccept} className="hidden" onChange={onFileChange} />
 
               <textarea
                 ref={inputRef}
@@ -399,7 +557,7 @@ export default function ArcticAiAssistant() {
               </button>
             </div>
             <p className="text-[10px] text-gray-400 dark:text-gray-500 mt-1 text-center">
-              Enter to send · Shift+Enter for newline · Attach PDF/TXT/CSV
+              Enter to send · Shift+Enter for newline
             </p>
           </div>
         </div>

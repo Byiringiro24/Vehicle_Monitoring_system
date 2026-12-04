@@ -15,7 +15,7 @@
  * The built-in engine provides fast, accurate answers for common fleet questions.
  */
 import { prisma } from '../config/database';
-import { generateAiText, generateAiJson } from './aiProvider.service';
+import { generateAiText, generateAiJson, AiMode } from './aiProvider.service';
 import { correctQuery, normalizeMixedLanguage } from './spellCorrection.service';
 import { addTurn, buildConversationSummary, resolveFollowUp } from './conversationMemory.service';
 
@@ -339,7 +339,7 @@ function routeRequest(prompt: string): 'FLEET_DATA' | 'BUSINESS_AI' | 'GENERAL_A
 }
 
 // ── Main command processor ────────────────────────────────────────────────────
-export async function processAiCommand(prompt: string, reqUser: any, requestedLanguage?: string): Promise<AiResponse> {
+export async function processAiCommand(prompt: string, reqUser: any, requestedLanguage?: string, aiMode: AiMode = 'simple'): Promise<AiResponse> {
   const userId = reqUser.userId;
   const role   = operatingRole(reqUser);
   const orgId  = reqUser.organizationId;
@@ -466,6 +466,7 @@ export async function processAiCommand(prompt: string, reqUser: any, requestedLa
     originalPrompt: resolved,
     // Skip fleet intent matching for GENERAL_AI and BUSINESS_AI — they need LLM reasoning
     skipBuiltInFleet: route !== 'FLEET_DATA',
+    mode: aiMode,
   });
 
   addTurn(userId, 'assistant', answer, { intent: route, language });

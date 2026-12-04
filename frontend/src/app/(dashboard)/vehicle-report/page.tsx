@@ -241,6 +241,8 @@ function AddDriverModal({ onClose }: { onClose: () => void }) {
     licenseNumber: '', address: '', plateNumber: '', bikeModel: '',
     dailyRate: '6000', weeklyRate: '42000', paymentType: 'DAILY',
     referral1Name: '', referral1Phone: '', referral2Name: '', referral2Phone: '',
+    contractType: 'VERSEMENT', versementFrequency: 'DAILY',
+    salaryAmount: '', salaryPayDay: '25',
   });
 
   const createMutation = useMutation({
@@ -307,28 +309,72 @@ function AddDriverModal({ onClose }: { onClose: () => void }) {
             </div>
           </div>
           {/* Bike + payment config */}
-          <div className="pt-3 border-t border-gray-100 grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">Plate number (optional)</label>
-              <input value={form.plateNumber} onChange={e => setForm(f => ({ ...f, plateNumber: e.target.value.toUpperCase() }))}
-                placeholder="RAC 456 B" className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-brand-500 font-mono" />
+          <div className="pt-3 border-t border-gray-100">
+            {/* Contract type picker */}
+            <div className="mb-3">
+              <label className="block text-xs font-semibold text-gray-600 mb-2">Contract Type *</label>
+              <div className="grid grid-cols-2 gap-2">
+                {(['VERSEMENT', 'SALARY'] as const).map(ct => (
+                  <button key={ct} type="button"
+                    onClick={() => setForm(f => ({ ...f, contractType: ct }))}
+                    className={[
+                      'px-3 py-2.5 rounded-lg border text-xs font-medium text-left transition',
+                      form.contractType === ct
+                        ? 'bg-indigo-600 text-white border-indigo-600'
+                        : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50',
+                    ].join(' ')}>
+                    <p className="font-semibold">{ct}</p>
+                    <p className={`text-[10px] leading-snug mt-0.5 ${form.contractType === ct ? 'text-indigo-200' : 'text-gray-400'}`}>
+                      {ct === 'VERSEMENT' ? 'Driver pays company daily/weekly/monthly' : 'Company pays driver a salary'}
+                    </p>
+                  </button>
+                ))}
+              </div>
             </div>
-            <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">Bike model</label>
-              <input value={form.bikeModel} onChange={e => setForm(f => ({ ...f, bikeModel: e.target.value }))}
-                placeholder="TVS iQube" className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-brand-500" />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">Daily rate (RWF)</label>
-              <input type="number" value={form.dailyRate} onChange={e => setForm(f => ({ ...f, dailyRate: e.target.value }))}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-brand-500" />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">Payment type</label>
-              <select value={form.paymentType} onChange={e => setForm(f => ({ ...f, paymentType: e.target.value }))}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-brand-500">
-                {['DAILY','WEEKLY','MONTHLY'].map(t => <option key={t} value={t}>{t}</option>)}
-              </select>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-gray-600 mb-1">Plate number (optional)</label>
+                <input value={form.plateNumber} onChange={e => setForm(f => ({ ...f, plateNumber: e.target.value.toUpperCase() }))}
+                  placeholder="RAC 456 B" className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-brand-500 font-mono" />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-gray-600 mb-1">Bike model</label>
+                <input value={form.bikeModel} onChange={e => setForm(f => ({ ...f, bikeModel: e.target.value }))}
+                  placeholder="TVS iQube" className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+              </div>
+
+              {form.contractType === 'VERSEMENT' ? (
+                <>
+                  <div>
+                    <label className="block text-xs font-medium text-gray-600 mb-1">Daily rate (RWF)</label>
+                    <input type="number" value={form.dailyRate} onChange={e => setForm(f => ({ ...f, dailyRate: e.target.value }))}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-gray-600 mb-1">Versement frequency</label>
+                    <select value={form.versementFrequency} onChange={e => setForm(f => ({ ...f, versementFrequency: e.target.value }))}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-brand-500">
+                      {['DAILY','WEEKLY','MONTHLY'].map(t => <option key={t} value={t}>{t}</option>)}
+                    </select>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div>
+                    <label className="block text-xs font-medium text-gray-600 mb-1">Monthly salary (RWF)</label>
+                    <input type="number" value={form.salaryAmount} onChange={e => setForm(f => ({ ...f, salaryAmount: e.target.value }))}
+                      placeholder="150000"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-gray-600 mb-1">Pay day (day of month)</label>
+                    <input type="number" min="1" max="31" value={form.salaryPayDay} onChange={e => setForm(f => ({ ...f, salaryPayDay: e.target.value }))}
+                      placeholder="25"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+                  </div>
+                </>
+              )}
             </div>
           </div>
         </div>

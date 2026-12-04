@@ -795,26 +795,39 @@ export function generateGeneralFallback(prompt: string): string {
     });
   }
 
-  // General fallback with suggestions
+  // General fallback with helpful suggestions — no technical details shown to users
   return pick(lang, {
-    en: `I'm ARTIC AI and I can answer that, but I need a working language model (Ollama or Claude) to give you a thoughtful answer on this topic.\n\nWhat I can answer right now from your fleet data:\n• Vehicle counts and status\n• Driver information and debts\n• Financial summaries\n• GPS and maintenance status\n\nFor general knowledge questions, please install Ollama (run: \`ollama pull llama3.2:3b\`) or add an ANTHROPIC_API_KEY.`,
-    fr: `Je suis ARTIC AI. Pour les questions générales, j'ai besoin d'Ollama ou Claude. Pour les données de flotte, je peux répondre maintenant.`,
-    rw: `Ndi ARTIC AI. Ku bibazo rusange, nkeneye Ollama cyangwa Claude. Ku makuru y'amamodoka, nshobora gusubiza none.`,
-    sw: `Mimi ni ARTIC AI. Kwa maswali ya jumla, ninahitaji Ollama au Claude. Kwa data ya magari, ninaweza kujibu sasa.`,
-    ar: `أنا ARTIC AI. للأسئلة العامة، أحتاج Ollama أو Claude. لبيانات المركبات، يمكنني الإجابة الآن.`,
+    en: `I'm ARTIC AI — your fleet and business assistant.\n\nI can answer questions about your fleet data right now:\n• Vehicle counts and status\n• Driver information and debts\n• Financial summaries\n• GPS and maintenance status\n• Alerts and compliance\n\nFor deeper analysis and general knowledge questions, try asking about specific fleet topics and I'll do my best to help.`,
+    fr: `Je suis ARTIC AI — votre assistant flotte. Je peux répondre maintenant sur:\n• Véhicules et leurs statuts\n• Chauffeurs et leurs dettes\n• Résumés financiers\n• GPS et maintenance\n\nPosez une question spécifique sur votre flotte.`,
+    rw: `Ndi ARTIC AI — umufasha wawe w'amamodoka. Nshobora gusubiza none:\n• Imodoka n'imiterere yazo\n• Abashoferi n'imyenda yabo\n• Incamake y'amafaranga\n• GPS na maintenance\n\nBaza ikibazo kizimu ku amamodoka yawe.`,
+    sw: `Mimi ni ARTIC AI — msaidizi wako wa magari. Ninaweza kujibu sasa:\n• Magari na hali zao\n• Madereva na madeni yao\n• Muhtasari wa fedha\n• GPS na matengenezo\n\nUliza swali maalum kuhusu meli yako.`,
+    ar: `أنا ARTIC AI — مساعدك في إدارة الأسطول. يمكنني الإجابة الآن على:\n• المركبات وحالاتها\n• السائقون وديونهم\n• الملخصات المالية\n• حالة GPS والصيانة\n\nاسأل سؤالاً محدداً عن أسطولك.`,
   });
 }
 
 // ── Public API ────────────────────────────────────────────────────────────────
 
-export async function generateAiText({ prompt, system, builtInContext = '{}', originalPrompt = '', skipBuiltInFleet = false }: {
-  prompt: string; system: string; builtInContext?: string; originalPrompt?: string; skipBuiltInFleet?: boolean;
-}): Promise<string> {
-  const ollamaResult = await generateWithOllama({ prompt, system });
-  if (ollamaResult) return ollamaResult;
+// ── AI Mode ───────────────────────────────────────────────────────────────────
+// 'simple'  → built-in rule engine only (always available, fastest)
+// 'medium'  → Ollama first, then built-in (local LLM + built-in)
+// 'high'    → Ollama → Anthropic → built-in (all tiers)
+export type AiMode = 'simple' | 'medium' | 'high';
 
-  const anthropicResult = await generateWithAnthropic(prompt, system);
-  if (anthropicResult) return anthropicResult;
+export async function generateAiText({ prompt, system, builtInContext = '{}', originalPrompt = '', skipBuiltInFleet = false, mode = 'simple' }: {
+  prompt: string; system: string; builtInContext?: string; originalPrompt?: string; skipBuiltInFleet?: boolean; mode?: AiMode;
+}): Promise<string> {
+  // 'simple' mode — skip all external LLMs, use built-in only
+  if (mode !== 'simple') {
+    // Try Ollama (medium + high)
+    const ollamaResult = await generateWithOllama({ prompt, system });
+    if (ollamaResult) return ollamaResult;
+
+    // Try Anthropic (high only)
+    if (mode === 'high') {
+      const anthropicResult = await generateWithAnthropic(prompt, system);
+      if (anthropicResult) return anthropicResult;
+    }
+  }
 
   // If skipBuiltInFleet=true (GENERAL_AI route), skip fleet intent matching
   if (skipBuiltInFleet) {
