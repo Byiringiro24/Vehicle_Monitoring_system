@@ -393,20 +393,36 @@
 - Role-scoped context building
 - 3-tier AI fallback (Ollama → Anthropic → Built-in)
 
+## 13. Next Implementation Steps
+
+### Phase 1 (Done ✅)
+- 12 → 20+ intents working in 5 languages
+- 14/14 precision test passing
+- Role-scoped context building (SUPER_ADMIN isolated)
+- 3-tier AI fallback (Ollama → Anthropic → Built-in)
+- Open-ended routing: FLEET_DATA / BUSINESS_AI / GENERAL_AI
+- Spell correction (200+ typos, 5 languages)
+- Conversation memory (last 5 turns)
+- General knowledge fallback (GPS explain, math, greetings, emotional)
+- SA blocked from all company routes (403)
+- AI feedback system (👍👎⚠️ in widget)
+- AI learning events DB (ai_feedback, ai_learning_events, ai_knowledge_items)
+
 ### Phase 2 (Implement next)
-- [ ] Spelling correction service (`backend/src/services/spellCorrection.service.ts`)
-- [ ] Expand intents to 40+ (trip, GPS details, weather, emotional)
-- [ ] Conversation memory (last 5 turns per user via Redis/Map)
-- [ ] `greeting`, `frustration`, `gratitude`, `help_request` intents
-- [ ] Vehicle detail by plate number (RAB 001 A → full profile)
+- [ ] Business intelligence expansion: SWOT, PESTLE, 10-year planning with DB data
+- [ ] `pgvector` for semantic document search
+- [ ] Conversation memory using Redis (currently in-memory)
+- [ ] AI learning dashboard page at `/admin/ai-learning`
+- [ ] Feedback review workflow (approve/reject learning events)
+- [ ] Weather API integration (Rwanda Meteorology)
+- [ ] Internet research tool (web_search integration)
 
 ### Phase 3 (Future)
-- [ ] pgvector document embeddings for semantic search
-- [ ] Weather API integration (Rwanda Meteorology)
+- [ ] Fine-tuning pipeline for Ollama models using approved datasets
+- [ ] Multi-turn conversation with full context persistence
 - [ ] Voice input (Web Speech API)
-- [ ] AI feedback (thumbs up/down → stored, not auto-trained)
-- [ ] Admin vocabulary dashboard
-- [ ] 10,000+ training dataset in JSON format
+- [ ] GPS live location queries (use LastLocation from DB)
+- [ ] Automatic knowledge ingestion from uploaded documents
 
 ---
 

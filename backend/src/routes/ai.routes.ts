@@ -13,6 +13,7 @@ import fs from 'fs';
 import { authenticate } from '../middleware/auth';
 import { isLocalAiAvailable } from '../services/aiProvider.service';
 import { processAiCommand, executeConfirmedAction } from '../services/aritcAi.service';
+import feedbackRouter from './aiFeedback.routes';
 
 const router = Router();
 
@@ -156,5 +157,8 @@ router.post('/document/review', authenticate, upload.single('file'), async (req:
     });
   }
 });
+
+// Mount feedback and knowledge sub-router
+router.use('/', feedbackRouter);
 
 export default router;

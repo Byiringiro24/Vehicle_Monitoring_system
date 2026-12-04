@@ -254,6 +254,32 @@ export function generateWithBuiltIn(prompt: string, contextJson: string): string
   const cur  = org.currency ?? 'RWF';
   const team = ctx.teamMembers ?? null;
 
+  // ── SUPER_ADMIN: only platform context ─────────────────────────────────────
+  if (ctx.platform) {
+    const p = ctx.platform;
+    return pick(lang, {
+      en: `📊 Platform overview:\n• Active organisations: **${p.activeOrganizations}**\n• Total users: **${p.totalUsers}**\n\n${ctx.access_note ?? 'You have platform-level access only.'}`,
+      fr: `📊 Vue plateforme:\n• Organisations actives: **${p.activeOrganizations}**\n• Utilisateurs: **${p.totalUsers}**\n\nAccès limité à la plateforme.`,
+      rw: `📊 Amakuru ya platform:\n• Sosiyete zikora: **${p.activeOrganizations}**\n• Abakoresha bose: **${p.totalUsers}**\n\nUfite uburenganzira bwa platform gusa.`,
+      sw: `📊 Muhtasari wa mfumo:\n• Mashirika yanayofanya kazi: **${p.activeOrganizations}**\n• Watumiaji wote: **${p.totalUsers}**\n\nUna ufikiaji wa kiwango cha mfumo tu.`,
+      ar: `📊 نظرة عامة على المنصة:\n• المنظمات النشطة: **${p.activeOrganizations}**\n• المستخدمون: **${p.totalUsers}**\n\nلديك صلاحية الوصول على مستوى المنصة فقط.`,
+    });
+  }
+
+  // ── DRIVER: own vehicle context ─────────────────────────────────────────────
+  if (ctx.myVehicle || ctx.myProfile) {
+    const veh = ctx.myVehicle;
+    const prof = ctx.myProfile ?? {};
+    const pay = ctx.myPayments ?? {};
+    return pick(lang, {
+      en: `👤 Your driver profile:\n• Name: ${prof.name ?? '—'}\n• Status: ${prof.status ?? '—'}\n• License: ${prof.licenseClass ?? '—'}\n\n🚗 Assigned vehicle: ${veh ? `${veh.licensePlate} — ${veh.name} (${veh.status})` : 'No vehicle assigned'}\n${pay.dailyRate ? `💰 Daily rate: ${cur} ${Number(pay.dailyRate).toLocaleString()} · Debt: ${cur} ${Number(pay.totalDebt ?? 0).toLocaleString()}` : ''}`,
+      fr: `👤 Votre profil chauffeur:\n• Véhicule assigné: ${veh ? `${veh.licensePlate} — ${veh.name}` : 'Aucun'}`,
+      rw: `👤 Umwirondoro wawe:\n• Imodoka yawe: ${veh ? `${veh.licensePlate} — ${veh.name}` : 'Nta modoka ufite'}${pay.dailyRate ? `\n💰 Ikiguzi ku munsi: ${cur} ${Number(pay.dailyRate).toLocaleString()}` : ''}`,
+      sw: `👤 Wasifu wako:\n• Gari lako: ${veh ? `${veh.licensePlate} — ${veh.name}` : 'Hakuna gari lililotengwa'}`,
+      ar: `👤 ملفك الشخصي:\n• مركبتك المخصصة: ${veh ? `${veh.licensePlate} — ${veh.name}` : 'لا توجد مركبة مخصصة'}`,
+    });
+  }
+
   switch (intent) {
 
     // ── Vehicle count ───────────────────────────────────────────────────────
@@ -692,10 +718,97 @@ export function generateWithBuiltIn(prompt: string, contextJson: string): string
   }
 }
 
+// ── General knowledge fallback (when no LLM available, for GENERAL_AI route) ──
+export function generateGeneralFallback(prompt: string): string {
+  const lang = detectLang(prompt);
+  const p    = prompt.toLowerCase();
+
+  // Math calculations
+  const mathMatch = prompt.match(/(\d[\d,]*\.?\d*)\s*[×x*]\s*(\d[\d,]*\.?\d*)/i)
+    || prompt.match(/(\d[\d,]*\.?\d*)\s+times\s+(\d[\d,]*\.?\d*)/i)
+    || prompt.match(/what is\s+(\d[\d,]*\.?\d*)\s+[×x*]\s*(\d[\d,]*\.?\d*)/i);
+  if (mathMatch) {
+    const a = parseFloat(mathMatch[1].replace(',',''));
+    const b = parseFloat(mathMatch[2].replace(',',''));
+    const result = a * b;
+    return `${a.toLocaleString()} × ${b.toLocaleString()} = **${result.toLocaleString()}**`;
+  }
+
+  const addMatch = prompt.match(/(\d[\d,]*\.?\d*)\s*[+]\s*(\d[\d,]*\.?\d*)/);
+  if (addMatch) {
+    const a = parseFloat(addMatch[1].replace(',','')), b = parseFloat(addMatch[2].replace(',',''));
+    return `${a.toLocaleString()} + ${b.toLocaleString()} = **${(a+b).toLocaleString()}**`;
+  }
+
+  // GPS explanation
+  if (/explain.*gps|how.*gps.*work|what is gps/i.test(p)) {
+    return pick(lang, {
+      en: `📡 **How GPS works:**\n\nGPS (Global Positioning System) uses a network of satellites orbiting the Earth. Here's how it works:\n\n1. **Satellites** — 24+ GPS satellites broadcast signals continuously\n2. **Receiver** — Your GPS device receives signals from at least 4 satellites\n3. **Triangulation** — The device calculates its exact position using signal timing differences\n4. **Coordinates** — Latitude, longitude and altitude are determined to within a few meters\n\nIn ARTIC VMS, GPS trackers installed in vehicles send these coordinates to our servers every few seconds via mobile data (MQTT protocol), which is why you see real-time vehicle locations on the map.`,
+      fr: `📡 **Comment fonctionne le GPS:**\n\nLe GPS utilise des satellites en orbite. L'appareil reçoit des signaux d'au moins 4 satellites et calcule sa position par triangulation.`,
+      rw: `📡 **Uko GPS ikora:**\n\nGPS ikoresha satelite ziri mu kirere. Igikoresho cya GPS gikira amakuru aturuka kuri satelite 4 nibura, kikazabara aho giherereye hakoreshejwe gutandukanya amasaha amakuru yafashwe.`,
+      sw: `📡 **Jinsi GPS inavyofanya kazi:**\n\nGPS inatumia satelaiti zinazoizunguka Dunia. Kifaa cha GPS kinapokea mawimbi kutoka kwa satelaiti angalau 4 na kuhesabu mahali kilipo.`,
+      ar: `📡 **كيف يعمل GPS:**\n\nنظام GPS يستخدم أقماراً صناعية تدور حول الأرض. الجهاز يستقبل إشارات من 4 أقمار صناعية على الأقل ويحسب موقعه بالضبط.`,
+    });
+  }
+
+  // Business strategy
+  if (/improve.*payment|driver.*pay|payment.*consis/i.test(p)) {
+    return pick(lang, {
+      en: `💡 **Improving driver payment consistency:**\n\n1. **Clear contracts** — Ensure every driver has a signed contract with daily rates and payment deadlines\n2. **Daily reminders** — Send payment due reminders via SMS at 8 PM\n3. **Incentives** — Reward consistent payers with priority vehicle assignment or small bonuses\n4. **Consequences** — Enforce contract terms for repeated missed payments\n5. **Digital payments** — Make Mobile Money the standard — it creates automatic records\n6. **Daily tracking** — Use ARTIC's daily collection report to spot non-payers immediately\n7. **Fleet manager accountability** — Make fleet managers responsible for their drivers' payment rates\n\nIn ARTIC VMS, go to **Vehicle Report → Daily Collection** to track this daily.`,
+      fr: `💡 Pour améliorer la régularité des paiements des chauffeurs: contrats clairs, rappels quotidiens, incitations pour les bons payeurs, et suivi dans le rapport journalier d'ARTIC.`,
+      rw: `💡 **Kunoza ubwishyu bw'abashoferi:**\n\n1. Amasezerano meza — buri mushoferi afite amasezerano asobanura ikiguzi\n2. Gutumanahana — tuma ubutumwa bw'imbabazi saa sita z'umugoroba\n3. Gutezimbere — ha abatanga neza inshingano\n4. Ibihano — kubahiriza amasezerano ku batanga nabi\n5. Gukurikirana buri munsi muri ARTIC VMS`,
+      sw: `💡 Kuboresha malipo ya madereva: mikataba wazi, vikumbusho vya kila siku, motisha kwa walipa vizuri, na ufuatiliaji katika ripoti ya kila siku ya ARTIC.`,
+      ar: `💡 **تحسين انتظام مدفوعات السائقين:**\n\n1. عقود واضحة مع جداول دفع محددة\n2. إرسال تذكيرات يومية للسائقين\n3. مكافأة الملتزمين بالدفع\n4. تطبيق بنود العقد على المتأخرين\n5. استخدام تقرير التحصيل اليومي في ARTIC VMS`,
+    });
+  }
+
+  // Greeting
+  if (/^(good morning|good afternoon|good evening|hello|hi\b|hey\b|mwaramutse|bonjour|habari za asubuhi|صباح)/i.test(p)) {
+    return pick(lang, {
+      en: `Hello! 👋 I'm ARTIC AI — your fleet management and business assistant.\n\nI can help you with:\n• Fleet & vehicle data from your company\n• Business analysis and planning\n• General knowledge on any topic\n• Mathematics and calculations\n• Writing and document preparation\n\nWhat would you like help with today?`,
+      fr: `Bonjour! Je suis ARTIC AI. Comment puis-je vous aider aujourd'hui?`,
+      rw: `Mwaramutse! Ndi ARTIC AI. Nshobora gufasha nte uyu munsi?`,
+      sw: `Habari! Mimi ni ARTIC AI. Ninaweza kukusaidia vipi leo?`,
+      ar: `مرحباً! أنا ARTIC AI. كيف يمكنني مساعدتك اليوم؟`,
+    });
+  }
+
+  // Emotional
+  if (/tired|exhausted|overwhelm|stressed|long day/i.test(p)) {
+    return pick(lang, {
+      en: `I hear you — it sounds like it's been a demanding day. 😊\n\nTake a short break if you can. When you're ready, I can help you:\n• Summarize what was done today\n• Prioritize what's left for tomorrow\n• Pull up any fleet or financial data you need\n\nYou're doing important work. What would be most helpful right now?`,
+      fr: `Je comprends. Prenez une courte pause. Quand vous serez prêt, je peux vous aider à organiser les tâches restantes.`,
+      rw: `Numva neza. Ruhuka gato. Niwarangiza kuruhuka, nshobora gufasha gutunganya imirimo isigaye.`,
+      sw: `Naelewa. Pumzika kidogo. Nitakuwa hapa kukusaidia unapokuwa tayari.`,
+      ar: `أفهم ذلك. خذ استراحة قصيرة. عندما تكون مستعداً، سأساعدك في تنظيم ما تبقى.`,
+    });
+  }
+
+  // Help
+  if (/what can you|help me understand|guide me|capabilities|what do you do/i.test(p)) {
+    return pick(lang, {
+      en: `I'm ARTIC AI — an open-ended assistant for ARTIC VMS. Here's what I can do:\n\n🚗 **Fleet data** — vehicles, drivers, GPS, payments, finance, alerts\n📊 **Business analysis** — performance, profitability, comparisons, trends\n📋 **Business planning** — strategies, budgets, forecasts, annual plans\n📄 **Document help** — write letters, reports, contracts, job descriptions\n🧮 **Calculations** — financial formulas, percentages, projections\n🌍 **General knowledge** — any topic in any language\n💬 **Conversation** — natural, friendly chat\n\nAsk me anything — I'm not limited to predefined questions!`,
+      fr: `Je suis ARTIC AI. Je peux aider avec: données de flotte, analyse financière, planification, documents, calculs et connaissances générales.`,
+      rw: `Ndi ARTIC AI. Nshobora gufasha muri: amakuru y'amamodoka, isesengura ry'imari, gutegura ubucuruzi, impapuro, ibaruramari, n'ibindi bibazo byose.`,
+      sw: `Mimi ni ARTIC AI. Ninaweza kusaidia na: data ya magari, uchambuzi wa fedha, mipango ya biashara, hati, mahesabu na maarifa ya jumla.`,
+      ar: `أنا ARTIC AI. يمكنني المساعدة في: بيانات المركبات، التحليل المالي، التخطيط التجاري، الوثائق، الحسابات، والمعرفة العامة.`,
+    });
+  }
+
+  // General fallback with suggestions
+  return pick(lang, {
+    en: `I'm ARTIC AI and I can answer that, but I need a working language model (Ollama or Claude) to give you a thoughtful answer on this topic.\n\nWhat I can answer right now from your fleet data:\n• Vehicle counts and status\n• Driver information and debts\n• Financial summaries\n• GPS and maintenance status\n\nFor general knowledge questions, please install Ollama (run: \`ollama pull llama3.2:3b\`) or add an ANTHROPIC_API_KEY.`,
+    fr: `Je suis ARTIC AI. Pour les questions générales, j'ai besoin d'Ollama ou Claude. Pour les données de flotte, je peux répondre maintenant.`,
+    rw: `Ndi ARTIC AI. Ku bibazo rusange, nkeneye Ollama cyangwa Claude. Ku makuru y'amamodoka, nshobora gusubiza none.`,
+    sw: `Mimi ni ARTIC AI. Kwa maswali ya jumla, ninahitaji Ollama au Claude. Kwa data ya magari, ninaweza kujibu sasa.`,
+    ar: `أنا ARTIC AI. للأسئلة العامة، أحتاج Ollama أو Claude. لبيانات المركبات، يمكنني الإجابة الآن.`,
+  });
+}
+
 // ── Public API ────────────────────────────────────────────────────────────────
 
-export async function generateAiText({ prompt, system, builtInContext = '{}', originalPrompt = '' }: {
-  prompt: string; system: string; builtInContext?: string; originalPrompt?: string;
+export async function generateAiText({ prompt, system, builtInContext = '{}', originalPrompt = '', skipBuiltInFleet = false }: {
+  prompt: string; system: string; builtInContext?: string; originalPrompt?: string; skipBuiltInFleet?: boolean;
 }): Promise<string> {
   const ollamaResult = await generateWithOllama({ prompt, system });
   if (ollamaResult) return ollamaResult;
@@ -703,8 +816,12 @@ export async function generateAiText({ prompt, system, builtInContext = '{}', or
   const anthropicResult = await generateWithAnthropic(prompt, system);
   if (anthropicResult) return anthropicResult;
 
-  // For the built-in engine, use the ORIGINAL user question (not the full LLM prompt
-  // which includes context JSON — that would cause wrong intent classification)
+  // If skipBuiltInFleet=true (GENERAL_AI route), skip fleet intent matching
+  if (skipBuiltInFleet) {
+    return generateGeneralFallback(originalPrompt || prompt);
+  }
+
+  // For the built-in engine, use the ORIGINAL user question (not the full LLM prompt)
   return generateWithBuiltIn(originalPrompt || prompt, builtInContext);
 }
 

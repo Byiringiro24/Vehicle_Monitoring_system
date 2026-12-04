@@ -1948,3 +1948,68 @@ model GarageExpense {
   @@index([plateNumber])
   @@map("garage_expenses")
 }
+
+// =============================================================================
+//  AI LEARNING SYSTEM — Feedback, knowledge and continuous improvement
+// =============================================================================
+
+/// User feedback on AI responses (thumbs up/down/report)
+model AiFeedback {
+  id             String   @id @default(uuid())
+  organizationId String
+  userId         String
+  conversationId String?   // links to a conversation session
+  question       String    // the user's question (truncated if needed)
+  answer         String    // the AI's answer
+  rating         String    // 'helpful' | 'partial' | 'unhelpful' | 'incorrect'
+  reason         String?   // optional reason text
+  intent         String?   // the detected intent
+  language       String?   // detected language
+  route          String?   // FLEET_DATA | BUSINESS_AI | GENERAL_AI
+  createdAt      DateTime  @default(now())
+
+  @@index([organizationId, createdAt(sort: Desc)])
+  @@index([rating])
+  @@map("ai_feedback")
+}
+
+/// Learning events — questions the AI couldn't answer well
+model AiLearningEvent {
+  id             String   @id @default(uuid())
+  organizationId String?
+  eventType      String    // 'unanswered' | 'correction' | 'new_knowledge' | 'failure' | 'success'
+  question       String?
+  intent         String?
+  language       String?
+  failureReason  String?
+  proposedImprovement String?
+  status         String    @default("PENDING") // PENDING | REVIEWED | APPLIED | REJECTED
+  reviewedBy     String?
+  reviewNote     String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([eventType, status])
+  @@index([createdAt(sort: Desc)])
+  @@map("ai_learning_events")
+}
+
+/// Company knowledge items — policies, procedures, approved facts
+model AiKnowledgeItem {
+  id             String   @id @default(uuid())
+  organizationId String
+  category       String    // 'policy' | 'procedure' | 'faq' | 'business_rule' | 'general'
+  title          String
+  content        String
+  source         String?   // who/what provided this
+  status         String    @default("PENDING") // PENDING | VERIFIED | APPROVED | EXPIRED | SUPERSEDED
+  approvedBy     String?
+  language       String    @default("en")
+  version        Int       @default(1)
+  expiresAt      DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([organizationId, category, status])
+  @@map("ai_knowledge_items")
+}

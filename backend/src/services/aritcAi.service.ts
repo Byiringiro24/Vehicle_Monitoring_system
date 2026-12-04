@@ -1,11 +1,18 @@
 /**
- * ARTIC AI — Core intelligence service
+ * ARTIC AI — Open-Ended Fleet & Business Intelligence
  *
- * - 3-tier AI: Ollama → Anthropic → Built-in rule engine (always works, no API key needed)
- * - Spelling correction applied before intent classification (silent, never shown to user)
- * - Conversation memory: last 5 turns per user for follow-up questions
- * - 40+ intents in 5 languages: EN, FR, RW, SW, AR
- * - Role-scoped DB context: each role sees only authorised data
+ * Architecture:
+ *   1. Spell-correct the prompt
+ *   2. Classify into one of three routing categories:
+ *      A. FLEET_DATA   — precise DB query via built-in engine (always accurate)
+ *      B. BUSINESS     — analysis/planning using DB + LLM reasoning
+ *      C. GENERAL      — any question using LLM (general knowledge, writing, math)
+ *   3. Run through 3-tier AI fallback: Ollama → Claude → Built-in
+ *   4. All DB queries are role/org scoped
+ *
+ * The AI is NOT limited to predefined questions.
+ * It understands any new question via the LLM tiers.
+ * The built-in engine provides fast, accurate answers for common fleet questions.
  */
 import { prisma } from '../config/database';
 import { generateAiText, generateAiJson } from './aiProvider.service';
@@ -35,8 +42,10 @@ const LANGUAGE_NAMES: Record<AiLanguage, string> = {
 };
 
 // ── Role-based data access ────────────────────────────────────────────────────
+// SUPER_ADMIN: platform only — no company operational data
 const ROLE_ACCESS: Record<string, string[]> = {
-  SUPER_ADMIN:        ['vehicles','drivers','finance','moto','alerts','documents','users','reports'],
+  SUPER_ADMIN:        ['platform'],
+  PLATFORM_SUPPORT:   ['platform'],
   ADMIN:              ['vehicles','drivers','finance','moto','alerts','documents','users','reports'],
   FLEET_MANAGER:      ['vehicles','drivers','moto','alerts','documents'],
   FINANCE_MANAGER:    ['vehicles','finance','moto','reports'],
@@ -46,17 +55,17 @@ const ROLE_ACCESS: Record<string, string[]> = {
   RENTAL_MANAGER:     ['vehicles','documents'],
   SALES_AGENT:        ['vehicles'],
   AUDITOR:            ['vehicles','drivers','finance','documents','reports'],
-  DRIVER:             ['vehicles'],
-  VIEWER:             ['vehicles'],
+  DRIVER:             ['own_vehicle'],
+  VIEWER:             ['own_vehicles'],
 };
 
 export function detectAiLanguage(text: string, requested?: string): AiLanguage {
   const norm = String(requested || '').toLowerCase();
   if (['en','fr','rw','sw','ar'].includes(norm)) return norm as AiLanguage;
   if (/[\u0600-\u06FF]/.test(text)) return 'ar';
-  if (/\b(muraho|erekana|umushoferi|imyishyur|imodoka|amafaranga|abashoferi|imyenda|ngahe)\b/i.test(text)) return 'rw';
-  if (/\b(habari|onyesha|dereva|malipo|gharama|gari|magari|madereva|mangapi|lori)\b/i.test(text)) return 'sw';
-  if (/\b(bonjour|affiche|dépenses?|chauffeurs?|véhicules?|paiements?|combien)\b/i.test(text)) return 'fr';
+  if (/\b(muraho|erekana|umushoferi|imyishyur|imodoka|amafaranga|abashoferi|imyenda|ngahe|dufite|zingahe|ziri|izihe)\b/i.test(text)) return 'rw';
+  if (/\b(habari|onyesha|dereva|malipo|gharama|gari|magari|madereva|mangapi|lori|yanafanya|nionyeshe|nipatane)\b/i.test(text)) return 'sw';
+  if (/\b(bonjour|affiche|dépenses?|chauffeurs?|véhicules?|paiements?|combien|notre|nos|avons)\b/i.test(text)) return 'fr';
   return 'en';
 }
 
@@ -65,15 +74,26 @@ function operatingRole(reqUser: any): string {
 }
 
 // ── Build role-scoped context from live DB ────────────────────────────────────
-async function buildContext(orgId: string, role: string): Promise<object> {
+async function buildContext(orgId: string, role: string, userId?: string): Promise<object> {
   const access = ROLE_ACCESS[role] ?? ['vehicles'];
   const ctx: any = { role, timestamp: new Date().toISOString() };
 
+  // SUPER_ADMIN / PLATFORM_SUPPORT: platform stats only
+  if (access.includes('platform')) {
+    const [orgCount, userCount] = await Promise.all([
+      prisma.organization.count({ where: { status: 'ACTIVE' } }),
+      prisma.user.count({ where: { role: { not: 'SUPER_ADMIN' } } }),
+    ]);
+    ctx.platform = { activeOrganizations: orgCount, totalUsers: userCount };
+    ctx.access_note = 'SUPER_ADMIN: platform-level access only. Company operational data is not accessible.';
+    return ctx;
+  }
+
   const org = await prisma.organization.findUnique({
-    where: { id: orgId },
-    select: { name: true, country: true, currency: true },
+    where: { id: orgId }, select: { name: true, country: true, currency: true },
   });
   ctx.organisation = org;
+  const cur = org?.currency ?? 'RWF';
 
   if (access.includes('vehicles')) {
     const vehs = await prisma.vehicle.findMany({
@@ -81,20 +101,25 @@ async function buildContext(orgId: string, role: string): Promise<object> {
       select: {
         name: true, licensePlate: true, status: true, vehicleClass: true,
         manufacturer: true, model: true, year: true, engineLocked: true,
-        gpsInstalled: true,
+        gpsInstalled: true, purchasePrice: true, currentValue: true,
         fleet: { select: { name: true, manager: { select: { firstName: true, lastName: true } } } },
         currentDriver: { include: { user: { select: { firstName: true, lastName: true, phone: true } } } },
+        gpsDevice: { select: { status: true, lastCommunication: true } },
       },
-      take: 100,
+      take: 200,
     });
     ctx.vehicles = { count: vehs.length, list: vehs };
-
-    // Maintenance summary
-    const inMaint = vehs.filter(v => v.status === 'MAINTENANCE').length;
-    const active  = vehs.filter(v => v.status === 'ACTIVE').length;
-    const avail   = vehs.filter(v => v.status === 'AVAILABLE').length;
-    const withGps = vehs.filter(v => v.gpsInstalled).length;
-    ctx.vehicleSummary = { total: vehs.length, active, available: avail, maintenance: inMaint, withGps };
+    ctx.vehicleSummary = {
+      total: vehs.length,
+      active: vehs.filter(v => v.status === 'ACTIVE').length,
+      available: vehs.filter(v => v.status === 'AVAILABLE').length,
+      maintenance: vehs.filter(v => v.status === 'MAINTENANCE').length,
+      offline: vehs.filter(v => v.status === 'OFFLINE').length,
+      withGps: vehs.filter(v => v.gpsInstalled || v.gpsDevice).length,
+      withDriver: vehs.filter(v => !!v.currentDriver).length,
+      withoutDriver: vehs.filter(v => !v.currentDriver).length,
+      totalValue: vehs.reduce((s, v) => s + (v.currentValue ?? v.purchasePrice ?? 0), 0),
+    };
   }
 
   if (access.includes('drivers')) {
@@ -104,7 +129,7 @@ async function buildContext(orgId: string, role: string): Promise<object> {
         user: { select: { firstName: true, lastName: true, phone: true, isActive: true } },
         currentVehicle: { select: { licensePlate: true, name: true } },
       },
-      take: 100,
+      take: 200,
     });
     ctx.drivers = {
       count: drvs.length,
@@ -119,18 +144,21 @@ async function buildContext(orgId: string, role: string): Promise<object> {
         active: d.user.isActive,
       })),
     };
-
-    // License expiry check
     const soon = new Date(Date.now() + 30 * 86400000);
-    const expiring = drvs.filter(d => d.licenseExpiry && d.licenseExpiry < soon).length;
-    ctx.driverSummary = { total: drvs.length, active: drvs.filter(d => d.status === 'ACTIVE').length, expiringLicenses: expiring };
+    ctx.driverSummary = {
+      total: drvs.length,
+      active: drvs.filter(d => d.status === 'ACTIVE').length,
+      withVehicle: drvs.filter(d => !!d.currentVehicle).length,
+      withoutVehicle: drvs.filter(d => !d.currentVehicle).length,
+      expiringLicenses: drvs.filter(d => d.licenseExpiry && d.licenseExpiry < soon).length,
+    };
   }
 
   if (access.includes('moto')) {
     const moto = await (prisma.motoDriver as any).findMany({
       where: { organizationId: orgId },
-      select: { firstName: true, lastName: true, phone: true, plateNumber: true, dailyRate: true, totalDebt: true, status: true, contractStatus: true },
-      take: 100,
+      select: { firstName: true, lastName: true, phone: true, plateNumber: true, dailyRate: true, totalDebt: true, status: true, contractStatus: true, bikeModel: true },
+      take: 200,
     });
     ctx.motorcycleDrivers = { count: moto.length, list: moto };
     ctx.motoSummary = {
@@ -138,77 +166,176 @@ async function buildContext(orgId: string, role: string): Promise<object> {
       active: moto.filter((m: any) => m.status === 'ACTIVE').length,
       withDebt: moto.filter((m: any) => (m.totalDebt ?? 0) > 0).length,
       totalDebt: moto.reduce((s: number, m: any) => s + (m.totalDebt ?? 0), 0),
+      totalExpected: moto.reduce((s: number, m: any) => s + (m.dailyRate ?? 0), 0),
+      contractPending: moto.filter((m: any) => m.contractStatus === 'PENDING').length,
     };
   }
 
   if (access.includes('finance')) {
-    const [incAgg, expAgg] = await Promise.all([
+    const [incAgg, expAgg, fuelAgg, maintAgg, fineAgg] = await Promise.all([
       prisma.cashFlow.aggregate({ where: { organizationId: orgId }, _sum: { amount: true } }),
       prisma.vehicleExpense.aggregate({ where: { organizationId: orgId }, _sum: { amount: true } }),
+      prisma.vehicleExpense.aggregate({ where: { organizationId: orgId, category: 'FUEL' }, _sum: { amount: true } }),
+      prisma.vehicleExpense.aggregate({ where: { organizationId: orgId, category: 'MAINTENANCE' }, _sum: { amount: true } }),
+      prisma.vehicleExpense.aggregate({ where: { organizationId: orgId, category: 'FINE' }, _sum: { amount: true } }),
     ]);
-    const recentExp = await prisma.vehicleExpense.findMany({
-      where: { organizationId: orgId }, orderBy: { date: 'desc' }, take: 30,
-      include: { vehicle: { select: { licensePlate: true } } },
-    });
-    // Fuel expenses
-    const fuelAgg = await prisma.vehicleExpense.aggregate({
-      where: { organizationId: orgId, category: 'FUEL' }, _sum: { amount: true },
-    });
-    ctx.finance = {
-      totalIncome:   incAgg._sum.amount ?? 0,
-      totalExpenses: expAgg._sum.amount ?? 0,
-      net: (incAgg._sum.amount ?? 0) - (expAgg._sum.amount ?? 0),
-      fuelExpenses: fuelAgg._sum.amount ?? 0,
-      recentExpenses: recentExp.map(e => ({
-        date: e.date, plate: e.vehicle?.licensePlate,
-        category: e.category, amount: e.amount, description: e.description,
-      })),
-    };
-  }
 
-  if (access.includes('moto') && access.includes('finance')) {
-    const motoPayDay = await (prisma.dailyPayment as any).aggregate({
-      where: { organizationId: orgId },
-      _sum: { paidAmount: true, expectedAmount: true },
-    });
-    ctx.motoFinance = {
-      totalCollected: motoPayDay._sum?.paidAmount ?? 0,
-      totalExpected:  motoPayDay._sum?.expectedAmount ?? 0,
+    // This month
+    const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0,0,0,0);
+    const [monthInc, monthExp] = await Promise.all([
+      prisma.cashFlow.aggregate({ where: { organizationId: orgId, date: { gte: monthStart } }, _sum: { amount: true } }),
+      prisma.vehicleExpense.aggregate({ where: { organizationId: orgId, date: { gte: monthStart } }, _sum: { amount: true } }),
+    ]);
+
+    ctx.finance = {
+      currency: cur,
+      totalIncome:   incAgg._sum.amount   ?? 0,
+      totalExpenses: expAgg._sum.amount   ?? 0,
+      net: (incAgg._sum.amount ?? 0) - (expAgg._sum.amount ?? 0),
+      fuelExpenses:  fuelAgg._sum.amount  ?? 0,
+      maintenanceExpenses: maintAgg._sum.amount ?? 0,
+      finesTotal:    fineAgg._sum.amount  ?? 0,
+      thisMonth: {
+        income:   monthInc._sum.amount ?? 0,
+        expenses: monthExp._sum.amount ?? 0,
+        net: (monthInc._sum.amount ?? 0) - (monthExp._sum.amount ?? 0),
+      },
     };
+
+    if (access.includes('moto') || access.includes('reports')) {
+      const motoPayAgg = await (prisma.dailyPayment as any).aggregate({
+        where: { organizationId: orgId },
+        _sum: { paidAmount: true, expectedAmount: true },
+      });
+      ctx.motoFinance = {
+        totalCollected: motoPayAgg._sum?.paidAmount ?? 0,
+        totalExpected:  motoPayAgg._sum?.expectedAmount ?? 0,
+      };
+    }
   }
 
   if (access.includes('alerts')) {
     const alerts = await prisma.alert.findMany({
       where: { vehicle: { organizationId: orgId }, status: { not: 'RESOLVED' } },
       include: { vehicle: { select: { licensePlate: true } } },
-      orderBy: { triggeredAt: 'desc' }, take: 20,
+      orderBy: { triggeredAt: 'desc' }, take: 30,
     });
     ctx.activeAlerts = alerts.map(a => ({ plate: a.vehicle.licensePlate, type: a.type, severity: a.severity, time: a.triggeredAt }));
     ctx.alertSummary = { total: alerts.length, critical: alerts.filter(a => a.severity === 'CRITICAL').length };
   }
 
   if (access.includes('documents')) {
-    const now  = new Date();
+    const now = new Date();
     const in30 = new Date(Date.now() + 30 * 86400000);
     const expiring = await prisma.document.findMany({
-      where: { organizationId: orgId, expiresAt: { gte: now, lte: in30 }, status: 'VERIFIED' },
+      where: { organizationId: orgId, expiresAt: { gte: now, lte: in30 } },
       select: { label: true, category: true, expiresAt: true, ownerType: true },
-      take: 20,
+      take: 30,
+    });
+    const expired = await prisma.document.count({
+      where: { organizationId: orgId, expiresAt: { lt: now } },
     });
     ctx.expiringDocuments = expiring;
-    ctx.documentSummary = { expiringIn30Days: expiring.length };
+    ctx.documentSummary = { expiringIn30Days: expiring.length, alreadyExpired: expired };
   }
 
-  if (access.includes('users') && ['SUPER_ADMIN','ADMIN'].includes(role)) {
+  if (access.includes('users') && ['ADMIN'].includes(role)) {
     const users = await prisma.user.findMany({
       where: { organizationId: orgId, role: { not: 'SUPER_ADMIN' } },
       select: { firstName: true, lastName: true, role: true, roles: true, isActive: true },
-      take: 50,
+      take: 100,
     });
     ctx.teamMembers = { count: users.length, list: users.map(u => ({ name: `${u.firstName} ${u.lastName}`, role: u.role, roles: u.roles, active: u.isActive })) };
+    ctx.teamSummary = {
+      total: users.length,
+      active: users.filter(u => u.isActive).length,
+      byRole: users.reduce((acc: any, u) => { acc[u.role] = (acc[u.role] ?? 0) + 1; return acc; }, {}),
+    };
+  }
+
+  // DRIVER: own record only
+  if (access.includes('own_vehicle') && userId) {
+    const driver = await prisma.driver.findFirst({
+      where: { userId, organizationId: orgId },
+      include: {
+        currentVehicle: { select: { name: true, licensePlate: true, status: true, gpsInstalled: true } },
+        user: { select: { firstName: true, lastName: true, phone: true } },
+      },
+    });
+    if (driver) {
+      ctx.myProfile = { name: `${driver.user.firstName} ${driver.user.lastName}`, status: driver.status, licenseClass: driver.licenseClass };
+      ctx.myVehicle = driver.currentVehicle ?? null;
+    }
+    return ctx;
+  }
+
+  // VIEWER: own vehicles only
+  if (access.includes('own_vehicles') && userId) {
+    const owned = await prisma.vehicle.findMany({
+      where: { organizationId: orgId, ownerUserId: userId },
+      select: { name: true, licensePlate: true, status: true, vehicleClass: true },
+      take: 20,
+    });
+    ctx.myVehicles = { count: owned.length, list: owned };
+    return ctx;
   }
 
   return ctx;
+}
+
+// ── Request routing ───────────────────────────────────────────────────────────
+// Three categories:
+// A. FLEET_DATA    → built-in engine (fast, DB-accurate, no LLM needed)
+// B. BUSINESS_AI   → LLM + DB context (analysis, planning, calculations)
+// C. GENERAL_AI    → LLM only (general knowledge, math, writing, etc.)
+
+const FLEET_DATA_PATTERNS = [
+  /\b(how many|count|total|list|show|display|zingahe|mangapi|combien|كم)\b.*\b(vehicle|driver|fleet|payment|debt|alert|document|imodoka|magari|abashoferi|madereva|véhicule|سيار|مركبة)\b/i,
+  /\b(vehicle|driver|fleet|payment|debt|alert|document|gps|maintenance)\b.*\b(count|list|status|how many|active|inactive|expired|pending|zingahe|mangapi)\b/i,
+  /\b(which|what|show|list|find|display|nyereka|shaka|onyesha|affiche|اعرض|قائمة)\b.{0,30}\b(vehicle|driver|fleet|payment|debt|alert|maintenance|gps|document|imodoka|magari|abashoferi|مركبة|سيار)\b/i,
+  /\b(gps|tracker|tracking|installed|offline|active|inactive|maintenance|debt|imyenda|madeni)\b/i,
+  /\b(finance|revenue|income|profit|payment|expense|fuel|lisansi|amafaranga|mapato|مالي|دخل)\b/i,
+  /\b(imodoka|umushoferi|abashoferi|lisansi|mazutu|inkomoko|imyenda|amafaranga|ibyangombwa)\b/i,
+  /\b(gari|magari|dereva|madereva|malipo|mafuta|madeni|matengenezo)\b/i,
+  /\b(السيارة|المركبة|السائق|الوقود|المدفوعات|الديون|الصيانة)\b/i,
+];
+
+const BUSINESS_AI_PATTERNS = [
+  /\b(analys|analyse|compare|comparison|forecast|predict|plan|strategy|growth|expand|profit|loss|trend|performance|recommend|advise|suggest|improve|optimize|risk|opportunity)\b/i,
+  /\b(business plan|strategic plan|financial plan|ten year|5 year|annual report|investment|budget|cash flow|ROI|profitability|break.?even|valuation)\b/i,
+  /\b(should I|what if|if we|when to|how to grow|how to improve|how to reduce|how can|what should)\b/i,
+  /\b(gahunda|guteza imbere|ubucuruzi|inyungu|gutegura|kwagura|amafaranga y'ejo|ubushobozi)\b/i,
+  /\b(muhtasari wa biashara|mpango wa biashara|ukuaji|faida|hasara)\b/i,
+];
+
+function routeRequest(prompt: string): 'FLEET_DATA' | 'BUSINESS_AI' | 'GENERAL_AI' {
+  const p = prompt.toLowerCase();
+
+  // These are definitively general knowledge — override everything else
+  const ALWAYS_GENERAL = [
+    /^(explain|tell me about|what is|what are|how does|how do|describe|define|teach me|help me understand)\s+/i,
+    /\b(good morning|good afternoon|good evening|hello|hi\b|hey\b|mwaramutse|bonjour|habari|thank you|thanks|goodbye)\b/i,
+    /\b(i am tired|i feel|i'm stressed|i'm worried|i'm overwhelmed|i'm happy|i'm excited)\b/i,
+    /\b(write me|write a|draft a|compose|prepare a letter|prepare a plan|help me write|help me plan)\b/i,
+    /^\d+\s*(times|multiplied|\*|x|\+|-|divided|plus|minus)\s*\d+/i,
+    /\b(what is \d|calculate \d|compute \d|\d+\s*[+\-*/]\s*\d+)\b/i,
+  ];
+  for (const pattern of ALWAYS_GENERAL) {
+    if (pattern.test(p)) return 'GENERAL_AI';
+  }
+
+  // Check business AI patterns (before fleet data)
+  for (const pattern of BUSINESS_AI_PATTERNS) {
+    if (pattern.test(p)) return 'BUSINESS_AI';
+  }
+
+  // Check fleet data patterns
+  for (const pattern of FLEET_DATA_PATTERNS) {
+    if (pattern.test(p)) return 'FLEET_DATA';
+  }
+
+  // Everything else → general AI (open-ended)
+  return 'GENERAL_AI';
 }
 
 // ── Main command processor ────────────────────────────────────────────────────
@@ -217,29 +344,27 @@ export async function processAiCommand(prompt: string, reqUser: any, requestedLa
   const role   = operatingRole(reqUser);
   const orgId  = reqUser.organizationId;
 
-  // 1. Spelling correction — silent, never shown to user
+  // 1. Spelling correction (silent)
   const correction  = correctQuery(prompt.trim());
   const cleanPrompt = normalizeMixedLanguage(correction.corrected);
 
-  // 2. Resolve follow-up references ("that vehicle", "it", "iyo modoka")
+  // 2. Resolve follow-up context
   const resolved = resolveFollowUp(userId, cleanPrompt);
 
-  // 3. Language detection from corrected text
+  // 3. Language detection
   const language = detectAiLanguage(resolved, requestedLanguage);
   const langName = LANGUAGE_NAMES[language];
 
-  // 4. Store user turn in conversation memory
+  // 4. Store user turn
   addTurn(userId, 'user', prompt, { language });
 
-  // 5. Get recent conversation for LLM context
+  // 5. Conversation history
   const conversationHistory = buildConversationSummary(userId);
 
-  // ── Vehicle assignment action ─────────────────────────────────────────────
-  if (/assign|attribu|affect|shyira|gawa|weka|كلف|إسناد/i.test(resolved) &&
-      /vehicles?|fleet|véhicule|imodoka|gari|مركبة/i.test(resolved)) {
-
+  // 6. Vehicle assignment action
+  if (/\b(assign|attribu|affect|shyira|gawa|weka|كلف|إسناد)\b.{0,30}\b(vehicles?|fleet|véhicule|imodoka|gari|مركبة)\b/i.test(resolved)) {
     if (!['SUPER_ADMIN','ADMIN'].includes(role)) {
-      const msgs: Record<AiLanguage, string> = {
+      const msgs: Record<AiLanguage,string> = {
         en: 'Only ADMIN or SUPER_ADMIN can assign vehicles.',
         fr: 'Seul un ADMIN peut attribuer des véhicules.',
         rw: 'Ni ADMIN gusa ushobora guha ibinyabiziga.',
@@ -250,70 +375,37 @@ export async function processAiCommand(prompt: string, reqUser: any, requestedLa
       addTurn(userId, 'assistant', answer, { intent: 'ASSIGN_VEHICLES' });
       return { answer, intent: 'ASSIGN_VEHICLES', requiresConfirmation: false };
     }
-
     const parsed = await generateAiJson({
-      system: 'Extract vehicle identifiers (plate numbers or names) and fleet manager name. Return JSON: {"vehicleIdentifiers":[],"managerName":""}',
+      system: 'Extract vehicle identifiers and fleet manager name. Return JSON: {"vehicleIdentifiers":[],"managerName":""}',
       prompt: resolved,
     });
-
     const vehicleIdentifiers: string[] = parsed?.vehicleIdentifiers ?? [];
     const managerName: string = parsed?.managerName ?? '';
-
     const vehicles = vehicleIdentifiers.length ? await prisma.vehicle.findMany({
-      where: {
-        organizationId: orgId,
-        OR: vehicleIdentifiers.flatMap((n: string) => [
-          { licensePlate: { contains: n, mode: 'insensitive' } },
-          { name: { contains: n, mode: 'insensitive' } },
-        ]),
-      },
+      where: { organizationId: orgId, OR: vehicleIdentifiers.flatMap((n: string) => [
+        { licensePlate: { contains: n, mode: 'insensitive' } },
+        { name: { contains: n, mode: 'insensitive' } },
+      ])},
       select: { id: true, name: true, licensePlate: true },
     }) : [];
-
     const allUsers = await prisma.user.findMany({
       where: { organizationId: orgId, isActive: true },
       select: { id: true, firstName: true, lastName: true, role: true, roles: true },
     });
-
     const manager = managerName ? allUsers.find(u => {
       const fullName = `${u.firstName} ${u.lastName}`.toLowerCase();
       const isFM = u.role === 'FLEET_MANAGER' || (u.roles as string[])?.includes('FLEET_MANAGER');
       return isFM && (fullName.includes(managerName.toLowerCase()) || managerName.toLowerCase().includes(fullName));
     }) : null;
-
-    if (!manager) {
-      const msgs: Record<AiLanguage, string> = {
-        en: `Fleet manager "${managerName}" not found.`,
-        fr: `Responsable de flotte "${managerName}" introuvable.`,
-        rw: `Ntaboneka umuyobozi wa fleet "${managerName}".`,
-        sw: `Meneja wa fleet "${managerName}" hajapatikana.`,
-        ar: `لم يُعثر على مدير الأسطول "${managerName}".`,
-      };
-      const answer = msgs[language];
+    if (!manager || !vehicles.length) {
+      const answer = manager
+        ? `No matching vehicles found. Use exact plate numbers.`
+        : `Fleet manager "${managerName}" not found.`;
       addTurn(userId, 'assistant', answer, { intent: 'ASSIGN_VEHICLES' });
       return { answer, intent: 'ASSIGN_VEHICLES', requiresConfirmation: false };
     }
-
-    if (!vehicles.length) {
-      const msgs: Record<AiLanguage, string> = {
-        en: 'No matching vehicles found. Use exact plate numbers.',
-        fr: 'Aucun véhicule trouvé. Utilisez les plaques exactes.',
-        rw: 'Nta binyabiziga bihuye. Koresha plaques nyayo.',
-        sw: 'Hakuna magari yanayolingana.',
-        ar: 'لم يتم العثور على مركبات مطابقة.',
-      };
-      const answer = msgs[language];
-      addTurn(userId, 'assistant', answer, { intent: 'ASSIGN_VEHICLES' });
-      return { answer, intent: 'ASSIGN_VEHICLES', requiresConfirmation: false };
-    }
-
     let fleet = await prisma.fleet.findFirst({ where: { organizationId: orgId, managerId: manager.id } });
-    if (!fleet) {
-      fleet = await prisma.fleet.create({
-        data: { name: `${manager.firstName} ${manager.lastName} Fleet`, organizationId: orgId, managerId: manager.id },
-      });
-    }
-
+    if (!fleet) fleet = await prisma.fleet.create({ data: { name: `${manager.firstName} ${manager.lastName} Fleet`, organizationId: orgId, managerId: manager.id } });
     const action: AiAction = {
       type: 'ASSIGN_VEHICLES_TO_FLEET_MANAGER',
       fleetManagerId: manager.id,
@@ -326,34 +418,61 @@ export async function processAiCommand(prompt: string, reqUser: any, requestedLa
     return { answer, intent: 'ASSIGN_VEHICLES', data: { vehicles, manager, fleet }, action, requiresConfirmation: true };
   }
 
-  // ── General question — build context, run through 3-tier AI ──────────────
-  const ctx    = await buildContext(orgId, role);
-  const ctxStr = JSON.stringify(ctx).slice(0, 20000);
+  // 7. Route the request
+  const route = routeRequest(resolved);
 
-  const historySection = conversationHistory
-    ? `\n\n--- RECENT CONVERSATION ---\n${conversationHistory}`
+  // 8. Build DB context (for fleet and business routes)
+  const ctx    = (route !== 'GENERAL_AI') ? await buildContext(orgId, role, userId) : { role, timestamp: new Date().toISOString() };
+  const ctxStr = JSON.stringify(ctx);
+
+  // 9. Build system prompt based on route
+  const historySection = conversationHistory ? `\n\n--- RECENT CONVERSATION ---\n${conversationHistory}` : '';
+
+  let system: string;
+  if (route === 'FLEET_DATA') {
+    system = [
+      `You are ARTIC AI, the fleet intelligence assistant. Answer using ONLY the real-time data provided.`,
+      `Never invent numbers, locations, names or events. Respond in ${langName}.`,
+      `Preserve vehicle plates, amounts and IDs exactly. Be concise and specific.`,
+      `If data is not in context, say clearly it is unavailable.`,
+    ].join(' ');
+  } else if (route === 'BUSINESS_AI') {
+    system = [
+      `You are ARTIC AI, an intelligent business advisor for a fleet management company.`,
+      `You have access to the company's real data below. Use it for your analysis.`,
+      `Distinguish facts (from database) from estimates (your calculations) from forecasts (assumptions).`,
+      `For financial calculations, show formulas. For forecasts, state assumptions clearly.`,
+      `Respond in ${langName}. Be thorough but clear.`,
+    ].join(' ');
+  } else {
+    // GENERAL_AI — no DB context needed, just answer the question
+    system = [
+      `You are ARTIC AI, an intelligent assistant. You can answer any question on any topic.`,
+      `You are integrated into ARTIC VMS, a fleet management platform, but you are not limited to fleet questions.`,
+      `You understand business, mathematics, writing, strategy, technology and general knowledge.`,
+      `Respond in ${langName}. Be helpful, accurate and honest.`,
+      `If asked about the user's specific fleet data, explain that you need them to ask a fleet-specific question.`,
+    ].join(' ');
+  }
+
+  const contextSection = (route !== 'GENERAL_AI' && ctxStr.length > 10)
+    ? `\n\n--- REAL-TIME COMPANY DATA (${new Date().toISOString()}) ---\n${ctxStr.slice(0, 18000)}`
     : '';
-
-  const system = [
-    `You are ARTIC AI, the fleet intelligence assistant for ARTIC VMS.`,
-    `Answer ONLY using the real-time data provided. Never invent numbers, locations, names or events.`,
-    `Respond in ${langName}. Preserve vehicle plates, amounts, and IDs exactly as given.`,
-    `Be concise and helpful. For fleet questions, give specific numbers from the data.`,
-    `If data is not in context, say clearly it is not available rather than guessing.`,
-  ].join(' ');
 
   const answer = await generateAiText({
     system,
-    prompt: `${resolved}${historySection}\n\n--- REAL-TIME SYSTEM DATA (${new Date().toISOString()}) ---\n${ctxStr}`,
+    prompt: `${resolved}${historySection}${contextSection}`,
     builtInContext: ctxStr,
-    originalPrompt: resolved,  // ← intent classification uses only the user's question
+    originalPrompt: resolved,
+    // Skip fleet intent matching for GENERAL_AI and BUSINESS_AI — they need LLM reasoning
+    skipBuiltInFleet: route !== 'FLEET_DATA',
   });
 
-  addTurn(userId, 'assistant', answer, { intent: 'GENERAL', language });
+  addTurn(userId, 'assistant', answer, { intent: route, language });
 
   return {
     answer: answer || 'ARTIC AI is temporarily unavailable. Please try again in a moment.',
-    intent: 'GENERAL',
+    intent: route,
     requiresConfirmation: false,
   };
 }
@@ -361,16 +480,13 @@ export async function processAiCommand(prompt: string, reqUser: any, requestedLa
 // ── Execute confirmed action ──────────────────────────────────────────────────
 export async function executeConfirmedAction(action: AiAction, reqUser: any) {
   const role = operatingRole(reqUser);
-  if (!['SUPER_ADMIN', 'ADMIN'].includes(role)) throw new Error('Insufficient permission');
+  if (!['SUPER_ADMIN','ADMIN'].includes(role)) throw new Error('Insufficient permission');
   if (action.type !== 'ASSIGN_VEHICLES_TO_FLEET_MANAGER') throw new Error('Unsupported action type');
-
   const fleet = await prisma.fleet.findFirst({ where: { id: action.fleetId, organizationId: reqUser.organizationId } });
   if (!fleet) throw new Error('Fleet not found');
-
   await prisma.vehicle.updateMany({
     where: { id: { in: action.vehicleIds }, organizationId: reqUser.organizationId },
-    data:  { fleetId: action.fleetId },
+    data: { fleetId: action.fleetId },
   });
-
   return { success: true, message: action.summary, vehicleIds: action.vehicleIds };
 }

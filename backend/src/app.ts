@@ -7,6 +7,7 @@ import morgan from 'morgan';
 import rateLimit from 'express-rate-limit';
 import { errorHandler } from './middleware/errorHandler';
 import { notFound } from './middleware/notFound';
+import { denyIfSuperAdmin, authenticate } from './middleware/auth';
 import authRoutes         from './routes/auth.routes';
 import vehicleRoutes      from './routes/vehicle.routes';
 import telemetryRoutes    from './routes/telemetry.routes';
@@ -91,36 +92,48 @@ app.use(`${api}/auth`,          authLimiter, authRoutes);
 app.use(`${api}/auth/verify-email`, apiLimiter, emailVerificationRoutes);
 // Register has its own stricter limit (5 per hour per IP)
 app.use(`${api}/auth/register`, rateLimit({ windowMs: 60 * 60 * 1000, max: 5, message: { error: 'Too many registration attempts' }, standardHeaders: true, legacyHeaders: false }));
+// Company-operational routes — SUPER_ADMIN is blocked from these.
+// SUPER_ADMIN may only use /platform routes.
+const companyRoutes = [
+  [`${api}/vehicles`,      vehicleRoutes],
+  [`${api}/drivers`,       driverRoutes],
+  [`${api}/fleets`,        fleetRoutes],
+  [`${api}/telemetry`,     telemetryRoutes],
+  [`${api}/alerts`,        alertRoutes],
+  [`${api}/reports`,       reportRoutes],
+  [`${api}/financial`,     financialRoutes],
+  [`${api}/contracts`,     contractRoutes],
+  [`${api}/expenses`,      expenseRoutes],
+  [`${api}/maintenance`,   maintenanceRoutes],
+  [`${api}/moto`,          motoRoutes],
+  [`${api}/remittances`,   remittanceRoutes],
+  [`${api}/attendance`,    attendanceRoutes],
+  [`${api}/agreements`,    agreementRoutes],
+  [`${api}/memberships`,   membershipRoutes],
+  [`${api}/trips`,         tripRoutes],
+  [`${api}/owner`,         ownerRoutes],
+  [`${api}/payouts`,       payoutRoutes],
+];
+
+for (const [path, router] of companyRoutes) {
+  // Order: authenticate → denyIfSuperAdmin → route handler
+  // This ensures req.user is populated before the SA check runs
+  app.use(path as string, apiLimiter, authenticate, denyIfSuperAdmin, router as any);
+}
+
+// Routes accessible to SUPER_ADMIN and company staff
+app.use(`${api}/platform`,      apiLimiter,  platformRoutes);
 app.use(`${api}/organizations`, apiLimiter,  organizationRoutes);
 app.use(`${api}/users`,         apiLimiter,  userRoutes);
-app.use(`${api}/fleets`,        apiLimiter,  fleetRoutes);
-app.use(`${api}/vehicles`,      apiLimiter,  vehicleRoutes);
-app.use(`${api}/telemetry`,     apiLimiter,  telemetryRoutes);
-app.use(`${api}/alerts`,        apiLimiter,  alertRoutes);
-app.use(`${api}/drivers`,       apiLimiter,  driverRoutes);
-app.use(`${api}/geofences`,     apiLimiter,  geofenceRoutes);
-app.use(`${api}/reports`,       apiLimiter,  reportRoutes);
-app.use(`${api}/dashboard`,     apiLimiter,  dashboardRoutes);
-app.use(`${api}/financial`,     apiLimiter,  financialRoutes);
-app.use(`${api}/contracts`,     apiLimiter,  contractRoutes);
-app.use(`${api}/expenses`,      apiLimiter,  expenseRoutes);
 app.use(`${api}/devices`,       apiLimiter,  deviceRoutes);
-app.use(`${api}/maintenance`,   apiLimiter,  maintenanceRoutes);
-app.use(`${api}/memberships`,   apiLimiter,  membershipRoutes);
-app.use(`${api}/platform`,      apiLimiter,  platformRoutes);
 app.use(`${api}/documents`,     apiLimiter,  documentRoutes);
-app.use(`${api}/agreements`,    apiLimiter,  agreementRoutes);
 app.use(`${api}/support`,       apiLimiter,  supportRoutes);
-app.use(`${api}/trips`,         apiLimiter,  tripRoutes);
-app.use(`${api}/owner`,         apiLimiter,  ownerRoutes);
 app.use(`${api}/invoices`,      apiLimiter,  invoiceRoutes);
 app.use(`${api}/audit`,         apiLimiter,  auditRoutes);
 app.use(`${api}/entitlements`,  apiLimiter,  entitlementRoutes);
-app.use(`${api}/payouts`,       apiLimiter,  payoutRoutes);
 app.use(`${api}/notifications`, apiLimiter,  notificationRoutes);
-app.use(`${api}/attendance`,    apiLimiter,  attendanceRoutes);
-app.use(`${api}/remittances`,   apiLimiter,  remittanceRoutes);
-app.use(`${api}/moto`,          apiLimiter,  motoRoutes);
+app.use(`${api}/geofences`,     apiLimiter,  geofenceRoutes);
+app.use(`${api}/dashboard`,     apiLimiter,  dashboardRoutes);
 app.use(`${api}/ai`,            apiLimiter,  aiRoutes);
 
 // Serve uploaded files — in production replace with a CDN / object storage signed URL

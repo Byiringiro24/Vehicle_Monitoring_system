@@ -11,6 +11,7 @@
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { apiClient } from '@/lib/api';
+import { useAuthStore } from '@/store/authStore';
 import { MessageCircle, X, Send, Paperclip, Bot, User, Loader2, CheckCircle, AlertCircle } from 'lucide-react';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -34,25 +35,28 @@ interface PendingAction {
   [key: string]: unknown;
 }
 
-// Suggestions in all 5 languages — cycle through them
-const SUGGESTIONS = [
-  'How many vehicles are active today?',
-  'Imodoka zingahe zirakora uyu munsi?',
-  'Quels chauffeurs ont des dettes impayées?',
-  'Magari mangapi yanafanya kazi leo?',
-  'Show this month\'s payment summary',
-  'Erekana inkomoko y\'uyu mwezi',
-  'Résumé des finances ce mois-ci',
-  'Which vehicles need maintenance?',
+// Role-specific suggestions — shown when user opens the AI widget
+const ROLE_SUGGESTIONS: Record<string, string[]> = {
+  ADMIN:              ['How many vehicles are active?', 'Show finance summary', 'Which drivers have debt?'],
+  FLEET_MANAGER:      ['Show my fleet vehicles', 'Vehicles in maintenance?', 'Which drivers have debt?'],
+  FINANCE_MANAGER:    ['Finance summary', 'How much fuel this month?', 'Outstanding payments?'],
+  HR_MANAGER:         ['How many drivers?', 'Driver license expiry soon?', 'Staff attendance?'],
+  MECHANIC:           ['Vehicles in maintenance?', 'Which vehicles need service?', 'Workshop jobs?'],
+  COMPLIANCE_OFFICER: ['Expiring documents?', 'Active alerts?', 'Compliance status?'],
+  RENTAL_MANAGER:     ['Available vehicles?', 'Show agreements', 'Customer bookings?'],
+  SALES_AGENT:        ['Available vehicles?', 'Show customers', 'Pending quotations?'],
+  AUDITOR:            ['Show vehicle records', 'Who approved this?', 'Recent audit log?'],
+  DRIVER:             ['My assigned vehicle?', 'My payment status?', 'My contract?'],
+  VIEWER:             ['My vehicles?', 'My bookings?', 'My agreements?'],
+  SUPER_ADMIN:        ['How many organisations?', 'Platform status?', 'Active plans?'],
+};
+const DEFAULT_SUGGESTIONS = [
+  'How many vehicles are active?',
+  'Imodoka zingahe zirakora?',
+  'Which drivers have debts?',
 ];
 
 function uid() { return Math.random().toString(36).slice(2, 10); }
-
-function pickSuggestions(): string[] {
-  // Pick 3 based on minute — rotates every minute
-  const offset = Math.floor(Date.now() / 60000) % (SUGGESTIONS.length - 2);
-  return SUGGESTIONS.slice(offset, offset + 3);
-}
 
 // Generic "AI unavailable" message — no technical details
 const UNAVAILABLE_MSG =
@@ -61,14 +65,19 @@ const UNAVAILABLE_MSG =
 // ─── Component ───────────────────────────────────────────────────────────────
 
 export default function ArcticAiAssistant() {
+  const { user, activeRole } = useAuthStore();
+  const role = (activeRole ?? (user as any)?.role ?? 'ADMIN') as string;
+
   const [open, setOpen]       = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput]     = useState('');
   const [loading, setLoading] = useState(false);
-  const [engine, setEngine]   = useState<string>('built-in'); // 'ollama' | 'anthropic' | 'built-in'
+  const [engine, setEngine]   = useState<string>('built-in');
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
   const [uploadFile, setUploadFile] = useState<File | null>(null);
-  const [suggestions]         = useState<string[]>(pickSuggestions);
+
+  // Role-specific suggestions (recalculated when role changes)
+  const suggestions = ROLE_SUGGESTIONS[role] ?? DEFAULT_SUGGESTIONS;
 
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef  = useRef<HTMLTextAreaElement>(null);
@@ -148,6 +157,19 @@ export default function ArcticAiAssistant() {
       setLoading(false);
     }
   }, [input, uploadFile, loading, addMessage]);
+
+  // ── Submit feedback on AI response ───────────────────────────────────────
+  const submitFeedback = useCallback(async (msg: Message, rating: 'helpful' | 'unhelpful' | 'incorrect') => {
+    const msgIndex = messages.indexOf(msg);
+    const userMsg  = messages.slice(0, msgIndex).reverse().find(m => m.role === 'user');
+    try {
+      await apiClient.post('/ai/feedback', {
+        question: userMsg?.content ?? '',
+        answer:   msg.content.slice(0, 1000),
+        rating,
+      });
+    } catch {}
+  }, [messages]);
 
   // ── Confirm an AI action ──────────────────────────────────────────────────
   const executeAction = useCallback(async (action: PendingAction) => {
@@ -294,6 +316,21 @@ export default function ArcticAiAssistant() {
                   <p className={`text-[10px] mt-1 ${msg.role === 'user' ? 'text-indigo-200' : 'text-gray-400'}`}>
                     {formatTime(msg.timestamp)}
                   </p>
+
+                  {/* Feedback buttons — only on assistant messages */}
+                  {msg.role === 'assistant' && !msg.error && (
+                    <div className="flex gap-1 mt-1">
+                      <button onClick={() => submitFeedback(msg, 'helpful')}
+                        title="Helpful"
+                        className="text-[10px] text-gray-400 hover:text-green-500 transition px-1 py-0.5 rounded">👍</button>
+                      <button onClick={() => submitFeedback(msg, 'unhelpful')}
+                        title="Not helpful"
+                        className="text-[10px] text-gray-400 hover:text-orange-500 transition px-1 py-0.5 rounded">👎</button>
+                      <button onClick={() => submitFeedback(msg, 'incorrect')}
+                        title="Incorrect"
+                        className="text-[10px] text-gray-400 hover:text-red-500 transition px-1 py-0.5 rounded">⚠️</button>
+                    </div>
+                  )}
                 </div>
               </div>
             ))}

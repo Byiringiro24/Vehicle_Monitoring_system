@@ -399,7 +399,16 @@ export const sessionApi = {
   revokeAll: (currentToken?: string) => apiClient.delete('/auth/sessions', { data: { currentToken } }).then(r => r.data),
 };
 
-// ─── Vehicle Fleet Report (Boda-boda / E-moto / any vehicle) ─────────────────
+// ─── ARTIC AI ─────────────────────────────────────────────────────────────────
+export const aiApi = {
+  status:         () => apiClient.get('/ai/status').then(r => r.data),
+  chat:           (prompt: string) => apiClient.post('/ai/chat', { prompt }).then(r => r.data),
+  execute:        (action: object) => apiClient.post('/ai/execute', { action }).then(r => r.data),
+  feedback:       (data: { question: string; answer: string; rating: string; reason?: string }) => apiClient.post('/ai/feedback', data).then(r => r.data),
+  feedbackStats:  () => apiClient.get('/ai/feedback/stats').then(r => r.data),
+  addKnowledge:   (data: { category: string; title: string; content: string; language?: string }) => apiClient.post('/ai/knowledge', data).then(r => r.data),
+  listKnowledge:  (params?: object) => apiClient.get('/ai/knowledge', { params }).then(r => r.data),
+};
 export const motoApi = {
   // Drivers
   listDrivers:   (params?: object) => apiClient.get('/moto/drivers', { params }).then(r => r.data),
@@ -436,3 +445,5 @@ export const motoApi = {
   pendingContracts: () => apiClient.get('/moto/contracts/pending').then(r => r.data),
 };
 
+
+// ─── Vehicle Fleet Report (Boda-boda / E-moto / any vehicle) ─────────────────
