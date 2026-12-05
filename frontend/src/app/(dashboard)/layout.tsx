@@ -1,11 +1,14 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuthStore } from '@/store/authStore';
 import { canAccess, ROLE_HOME, type AppRole } from '@/lib/roles';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { TopBar } from '@/components/layout/TopBar';
+import { CommandPalette } from '@/components/layout/CommandPalette';
+import { AppLauncher } from '@/components/layout/AppLauncher';
+import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
 import { authApi } from '@/lib/api';
 import ArcticAiAssistant from '@/components/ArcticAiAssistant';
 
@@ -19,43 +22,61 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const { isAuthenticated, user, setAuth, accessToken, refreshToken, activeRole } = useAuthStore();
   const router   = useRouter();
   const pathname = usePathname();
+
+  // Mobile sidebar overlay
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  // ── Refresh user from server on every app load ─────────────────────────────
+  // Desktop sidebar: collapsed (icon-only) vs expanded — persisted in localStorage
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return localStorage.getItem('sidebar-collapsed') === 'true';
+  });
+
+  // Command palette + app launcher
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [launcherOpen, setLauncherOpen] = useState(false);
+
+  const toggleCollapse = useCallback(() => {
+    setSidebarCollapsed(prev => {
+      const next = !prev;
+      localStorage.setItem('sidebar-collapsed', String(next));
+      return next;
+    });
+  }, []);
+
+  // Ctrl+K to open command palette
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+        e.preventDefault();
+        setPaletteOpen(v => !v);
+      }
+    };
+    document.addEventListener('keydown', handler);
+    return () => document.removeEventListener('keydown', handler);
+  }, []);
+
+  // Refresh user from server on mount
   useEffect(() => {
     if (!isAuthenticated || !accessToken) return;
     authApi.me().then((fresh) => {
-      if (fresh && accessToken && refreshToken) {
-        setAuth(fresh, accessToken, refreshToken);
-      }
+      if (fresh && accessToken && refreshToken) setAuth(fresh, accessToken, refreshToken);
     }).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
-    if (!isAuthenticated) {
-      router.replace('/login');
-      return;
-    }
+    if (!isAuthenticated) { router.replace('/login'); return; }
     if (!user) return;
 
     const orgStatus = user.organization?.status;
-
-    if (orgStatus === 'PENDING' && pathname !== '/pending-approval') {
-      router.replace('/pending-approval');
-      return;
-    }
-    if (orgStatus === 'REJECTED' && pathname !== '/rejected') {
-      router.replace('/rejected');
-      return;
-    }
+    if (orgStatus === 'PENDING' && pathname !== '/pending-approval') { router.replace('/pending-approval'); return; }
+    if (orgStatus === 'REJECTED' && pathname !== '/rejected') { router.replace('/rejected'); return; }
 
     // Use activeRole (may differ from user.role when multi-role user switched)
     const effectiveRole = (activeRole ?? user.role) as AppRole;
-
     if (orgStatus === 'ACTIVE' && !canAccess(effectiveRole, pathname)) {
-      const home = ROLE_HOME[effectiveRole] ?? '/dashboard';
-      router.replace(home);
+      router.replace(ROLE_HOME[effectiveRole] ?? '/dashboard');
     }
   }, [isAuthenticated, user, pathname, router, activeRole]);
 
@@ -65,29 +86,39 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   if (!canAccess(effectiveRole, pathname)) return null;
 
   return (
-    <div className="flex h-screen overflow-hidden bg-[radial-gradient(circle_at_top_left,_rgba(14,165,233,0.08),_transparent_20%),linear-gradient(180deg,_#f8fafc_0%,_#eef3fb_100%)]">
+    <div className="flex h-screen overflow-hidden bg-slate-50 dark:bg-slate-950">
+
       {/* Mobile overlay */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 z-40 bg-slate-950/40 lg:hidden"
+          className="fixed inset-0 z-40 bg-slate-950/50 lg:hidden"
           onClick={() => setSidebarOpen(false)}
         />
       )}
 
-      {/* Sidebar */}
+      {/* Sidebar — mobile: overlay, desktop: persistent */}
       <div className={`
         fixed inset-y-0 left-0 z-50 lg:relative lg:z-auto
         transform transition-transform duration-300 ease-in-out
         ${sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
       `}>
-        <Sidebar onClose={() => setSidebarOpen(false)} />
+        <Sidebar
+          onClose={() => setSidebarOpen(false)}
+          collapsed={sidebarCollapsed}
+          onToggleCollapse={toggleCollapse}
+        />
       </div>
 
-      {/* Main */}
+      {/* Main content area */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        <TopBar onMenuClick={() => setSidebarOpen(true)} />
-        <main className="flex-1 overflow-y-auto p-4 md:p-6 bg-transparent">
+        <TopBar
+          onMenuClick={() => setSidebarOpen(true)}
+          onSearchOpen={() => setPaletteOpen(true)}
+          onLauncherOpen={() => setLauncherOpen(true)}
+        />
+        <main className="flex-1 overflow-y-auto p-4 md:p-6">
           <div className="mx-auto max-w-[1600px]">
+            <Breadcrumbs />
             <AnimatePresence mode="wait">
               <motion.div
                 key={pathname}
@@ -95,7 +126,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 initial="hidden"
                 animate="show"
                 exit="exit"
-                className="space-y-5"
               >
                 {children}
               </motion.div>
@@ -103,6 +133,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </div>
         </main>
       </div>
+
+      {/* Command palette (Ctrl+K) */}
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+
+      {/* Application launcher */}
+      <AppLauncher open={launcherOpen} onClose={() => setLauncherOpen(false)} />
 
       {/* ARTIC AI floating assistant */}
       <ArcticAiAssistant />

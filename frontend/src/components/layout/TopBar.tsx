@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { Bell, LogOut, Moon, Sun, X, Menu, ChevronDown, ArrowLeftRight } from 'lucide-react';
+import { Bell, LogOut, Moon, Sun, X, Menu, ChevronDown, ArrowLeftRight, Search, Grid3X3 } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { useNotificationStore } from '@/store/notificationStore';
 import { useRouter } from 'next/navigation';
@@ -28,7 +28,11 @@ const ROLE_COLORS: Record<string, string> = {
   PLATFORM_SUPPORT:   'bg-rose-100 text-rose-700 border-rose-200',
 };
 
-export function TopBar({ onMenuClick }: { onMenuClick?: () => void }) {
+export function TopBar({ onMenuClick, onSearchOpen, onLauncherOpen }: {
+  onMenuClick?: () => void;
+  onSearchOpen?: () => void;
+  onLauncherOpen?: () => void;
+}) {
   const { user, logout, refreshToken, accessToken, activeRole, switchRole } = useAuthStore();
   const { notifications, unreadCount, addNotification, markAllRead, clearAll } = useNotificationStore();
   const router  = useRouter();
@@ -101,8 +105,39 @@ export function TopBar({ onMenuClick }: { onMenuClick?: () => void }) {
         </div>
       </div>
 
-      {/* Right — role switcher + theme + bell + avatar + logout */}
+      {/* Centre — search bar (desktop) */}
+      <button
+        onClick={onSearchOpen}
+        className="hidden md:flex items-center gap-2.5 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition min-w-[200px] max-w-xs"
+        title="Search (Ctrl+K)"
+      >
+        <Search size={14} className="shrink-0" />
+        <span className="flex-1 text-left text-xs">Search pages…</span>
+        <kbd className="text-[9px] font-mono bg-white dark:bg-slate-600 border border-slate-200 dark:border-slate-500 rounded px-1 py-0.5 text-slate-400 shrink-0">Ctrl K</kbd>
+      </button>
+
+      {/* Right — launcher + search (mobile) + role switcher + theme + bell + avatar + logout */}
       <div className="flex items-center gap-1.5">
+
+        {/* App launcher */}
+        <button
+          onClick={onLauncherOpen}
+          className="p-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition border border-slate-200/80 dark:border-slate-600 bg-white/70 dark:bg-slate-800/70"
+          title="Applications"
+          aria-label="Open application launcher"
+        >
+          <Grid3X3 size={16} />
+        </button>
+
+        {/* Search — mobile only (desktop has inline bar) */}
+        <button
+          onClick={onSearchOpen}
+          className="md:hidden p-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition border border-slate-200/80 dark:border-slate-600 bg-white/70 dark:bg-slate-800/70"
+          title="Search (Ctrl+K)"
+          aria-label="Search"
+        >
+          <Search size={16} />
+        </button>
 
         {/* ── Role switcher ──────────────────────────────────────────────── */}
         {hasMultipleRoles && (

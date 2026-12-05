@@ -1,259 +1,284 @@
 'use client';
+/**
+ * ARTIC VMS Sidebar — Professional collapsible navigation
+ *
+ * Features:
+ * - Expanded (256px) or compact (64px icon-only) mode — toggle saved to localStorage
+ * - 10 logical sections per spec (Fleet Operations, Financial, HR, etc.)
+ * - Each section collapsible/expandable
+ * - Active route highlighted
+ * - Tooltips in compact mode
+ * - Role-based: shows ONLY items the active role can access
+ * - Instant update when user switches roles via TopBar
+ * - Responsive: mobile uses overlay drawer, desktop uses persistent sidebar
+ */
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
 import { getNavItems, type AppRole } from '@/lib/roles';
+import { NAV_SECTIONS, HREF_SECTION, getVisibleSections } from '@/lib/navigation';
 import { WorkspaceSwitcher } from '@/components/layout/WorkspaceSwitcher';
 import {
-  LayoutDashboard, Truck, Bell, Map, Users, Settings,
-  BarChart3, MapPin, UserCheck, User, X,
-  DollarSign, Activity, ChevronRight, ChevronDown, Wrench, Globe, FileText,
-  Headphones, Navigation, Hammer, ShieldCheck,
-  CalendarDays, Users2, UsersRound, CheckSquare, Car, FolderOpen,
-  Bike, ShoppingBag, Tag, Eye, ArrowLeftRight, Layers,
-  Building2, CreditCard, AlertTriangle, Settings2,
+  Truck, X, Settings, ChevronRight, ChevronDown,
+  Globe, LayoutDashboard, DollarSign, ShoppingBag,
+  UsersRound, ShieldCheck, BarChart3, Headphones, User,
+  Bike, PanelLeftClose, PanelLeftOpen,
+  // Nav icons
+  Bell, Map, Users, FileText, Navigation, Hammer, Wrench,
+  Activity, MapPin, UserCheck, DollarSign as Dollar2, CalendarDays,
+  Tag, Eye, FolderOpen, Car, Layers, Building2, CreditCard,
+  AlertTriangle, Users2, Settings2, CheckSquare,
 } from 'lucide-react';
 
+// Icon registry — maps string icon name → component
 const ICONS: Record<string, React.ElementType> = {
-  LayoutDashboard, Truck, Bell, Map, Users, Settings,
-  BarChart3, MapPin, UserCheck, User, DollarSign, Activity, Wrench, Globe,
-  FileText, Headphones, Navigation, Hammer, ShieldCheck, CalendarDays,
-  Users2, UsersRound, CheckSquare, Car, FolderOpen, Bike, ShoppingBag,
-  Tag, Eye, Layers, Building2, CreditCard, AlertTriangle, Settings2,
+  Globe, LayoutDashboard, Truck, Bell, Map, Users, Settings, FileText,
+  Navigation, Hammer, Wrench, Activity, MapPin, UserCheck, DollarSign,
+  CalendarDays, Tag, Eye, FolderOpen, Car, Layers, Building2, CreditCard,
+  AlertTriangle, Users2, UsersRound, ShieldCheck, BarChart3, Headphones,
+  User, Bike, ShoppingBag, Settings2, CheckSquare,
 };
 
-// ── Sidebar nav categories — ordered to match the spec ───────────────────────
-const NAV_GROUPS: { label: string; icon: React.ElementType; paths: string[] }[] = [
-  // Platform (SA only)
-  {
-    label: 'Platform',
-    icon:  Globe,
-    paths: ['/platform', '/platform?tab=companies', '/platform?tab=plans',
-            '/platform?tab=features', '/platform?tab=audit',
-            '/platform/users', '/platform/support'],
-  },
-  // Personal portals (DRIVER / VIEWER)
-  {
-    label: 'My Portal',
-    icon:  User,
-    paths: ['/rider', '/owner', '/customer', '/seller'],
-  },
-  // Overview
-  {
-    label: 'Overview',
-    icon:  LayoutDashboard,
-    paths: ['/dashboard'],
-  },
-  // Vehicle Fleet
-  {
-    label: 'Vehicle Fleet',
-    icon:  Truck,
-    paths: ['/vehicles', '/my-fleet', '/map', '/telemetry', '/geofences', '/alerts'],
-  },
-  // Vehicle Report (moto/e-bike)
-  {
-    label: 'Vehicle Report',
-    icon:  Bike,
-    paths: ['/vehicle-report', '/vehicle-report/payments', '/vehicle-report/daily-report',
-            '/vehicle-report/garage', '/vehicle-report/fines',
-            '/vehicle-report/reports', '/vehicle-report/contract'],
-  },
-  // Operations
-  {
-    label: 'Operations',
-    icon:  Navigation,
-    paths: ['/drivers', '/dispatch', '/maintenance', '/workshop', '/compliance'],
-  },
-  // Finance
-  {
-    label: 'Finance',
-    icon:  DollarSign,
-    paths: ['/finance', '/agreements', '/customers', '/rentals', '/sales',
-            '/payouts', '/approvals', '/reports', '/invoices'],
-  },
-  // HR & Documents
-  {
-    label: 'HR & Docs',
-    icon:  UsersRound,
-    paths: ['/staff', '/documents'],
-  },
-  // Administration
-  {
-    label: 'Administration',
-    icon:  Settings,
-    paths: ['/users', '/settings'],
-  },
-  // Audit
-  {
-    label: 'Audit',
-    icon:  Eye,
-    paths: ['/audit-view'],
-  },
-  // Support (all roles)
-  {
-    label: 'Support',
-    icon:  Headphones,
-    paths: ['/support', '/account/contexts'],
-  },
-];
+// Section icon map
+const SECTION_ICONS: Record<string, React.ElementType> = {
+  platform:   Globe,
+  portal:     User,
+  overview:   LayoutDashboard,
+  fleet:      Truck,
+  moto:       Bike,
+  finance:    DollarSign,
+  business:   ShoppingBag,
+  hr:         UsersRound,
+  compliance: ShieldCheck,
+  analytics:  BarChart3,
+  admin:      Settings,
+  support:    Headphones,
+};
 
-// Groups open by default (by label)
-const DEFAULT_OPEN = new Set(['Overview', 'Vehicle Fleet', 'Operations', 'Finance',
-  'Vehicle Report', 'My Portal', 'Platform']);
+interface SidebarProps {
+  onClose?: () => void;
+  collapsed: boolean;
+  onToggleCollapse: () => void;
+}
 
-interface SidebarProps { onClose?: () => void; }
-
-export function Sidebar({ onClose }: SidebarProps) {
-  const pathname  = usePathname();
+export function Sidebar({ onClose, collapsed, onToggleCollapse }: SidebarProps) {
+  const pathname = usePathname();
   const { user, activeRole } = useAuthStore();
 
-  // Always use activeRole — this updates when user switches roles in TopBar
+  // Always use activeRole — updates immediately when user switches roles
   const role = ((activeRole ?? user?.role ?? 'VIEWER')) as AppRole;
 
-  // Build nav items for the ACTIVE role only
+  // Nav items filtered to this role
   const roleItems = getNavItems(role);
-  const allowed   = new Set(roleItems.map(i => i.href + i.label));
-  const itemMap   = Object.fromEntries(roleItems.map(i => [i.href + i.label, i]));
+  const visibleSectionIds = getVisibleSections(roleItems);
 
-  // Which groups are expanded — stored in localStorage
-  const [openGroups, setOpenGroups] = useState<Set<string>>(() => {
-    if (typeof window === 'undefined') return DEFAULT_OPEN;
+  // Which sections are open
+  const [openSections, setOpenSections] = useState<Set<string>>(() => {
+    if (typeof window === 'undefined') return new Set(['overview', 'fleet', 'moto', 'finance', 'platform', 'portal']);
     try {
-      const stored = localStorage.getItem('sidebar-groups');
-      return stored ? new Set<string>(JSON.parse(stored) as string[]) : DEFAULT_OPEN;
-    } catch { return DEFAULT_OPEN; }
+      const stored = localStorage.getItem('sidebar-sections');
+      if (stored) return new Set<string>(JSON.parse(stored));
+    } catch {}
+    return new Set(['overview', 'fleet', 'moto', 'finance', 'platform', 'portal',
+                    'business', 'hr', 'compliance', 'analytics', 'admin']);
   });
 
-  // Auto-expand group containing active route
+  // Auto-open the section of the current page
   useEffect(() => {
-    const group = NAV_GROUPS.find(g => g.paths.some(p => pathname === p || pathname.startsWith(p + '/')));
-    if (group && !openGroups.has(group.label)) {
-      setOpenGroups(prev => {
-        const next = new Set<string>([...Array.from(prev), group.label]);
-        localStorage.setItem('sidebar-groups', JSON.stringify(Array.from(next)));
+    const basePathname = pathname.split('?')[0];
+    const sectionId = HREF_SECTION[basePathname] ?? HREF_SECTION[pathname];
+    if (sectionId && !openSections.has(sectionId)) {
+      setOpenSections(prev => {
+        const next = new Set([...Array.from(prev), sectionId]);
+        if (typeof window !== 'undefined') localStorage.setItem('sidebar-sections', JSON.stringify(Array.from(next)));
         return next;
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 
-  function toggleGroup(label: string) {
-    setOpenGroups(prev => {
-      const next = new Set<string>(Array.from(prev));
-      next.has(label) ? next.delete(label) : next.add(label);
-      localStorage.setItem('sidebar-groups', JSON.stringify(Array.from(next)));
+  const toggleSection = useCallback((id: string) => {
+    setOpenSections(prev => {
+      const next = new Set(Array.from(prev));
+      next.has(id) ? next.delete(id) : next.add(id);
+      if (typeof window !== 'undefined') localStorage.setItem('sidebar-sections', JSON.stringify(Array.from(next)));
       return next;
     });
+  }, []);
+
+  function isActive(href: string) {
+    if (href.includes('?')) {
+      const base = href.split('?')[0];
+      return pathname === base || pathname.startsWith(base + '/');
+    }
+    if (href === '/dashboard' || href === '/owner' || href === '/rider') return pathname === href;
+    return pathname === href || pathname.startsWith(href + '/');
   }
 
   return (
-    <aside className="w-64 bg-[radial-gradient(circle_at_top_left,_rgba(37,99,235,0.28),_transparent_24%),linear-gradient(180deg,_#0b1220_0%,_#101b35_100%)] text-white flex flex-col shrink-0 shadow-[0_20px_60px_rgba(15,23,42,0.35)] h-full">
-
-      {/* ── Logo ──────────────────────────────────────────────────────── */}
-      <div className="h-16 flex items-center gap-3 px-5 border-b border-white/10 bg-white/3 shrink-0">
-        <div className="bg-gradient-to-br from-brand-500 to-cyan-400 p-2.5 rounded-xl shadow-[0_8px_18px_rgba(37,99,235,0.4)] shrink-0">
-          <Truck size={19} className="text-white" />
-        </div>
-        <div className="flex-1 min-w-0">
-          <p className="font-black text-sm leading-tight tracking-[0.12em] uppercase">ARTIC VMS</p>
-          <p className="text-[11px] text-sky-200/80 leading-tight">Vehicle Monitoring</p>
-        </div>
-        {onClose && (
-          <button onClick={onClose} className="lg:hidden p-1 text-sky-200/80 hover:text-white" aria-label="Close menu">
-            <X size={18} />
-          </button>
+    <aside
+      className={cn(
+        'flex flex-col h-full transition-all duration-300 ease-in-out shrink-0',
+        'bg-gradient-to-b from-[#0b1220] via-[#0f1a30] to-[#101b35]',
+        'shadow-[4px_0_24px_rgba(0,0,0,0.3)]',
+        collapsed ? 'w-16' : 'w-64'
+      )}
+    >
+      {/* ── Logo + collapse toggle ────────────────────────────────────── */}
+      <div className={cn(
+        'h-16 flex items-center border-b border-white/8 shrink-0 px-3 gap-2',
+        collapsed ? 'justify-center' : 'justify-between'
+      )}>
+        {!collapsed && (
+          <Link href="/" className="flex items-center gap-2.5 min-w-0 group" title="ARTIC VMS">
+            <div className="bg-gradient-to-br from-brand-500 to-cyan-400 p-2 rounded-xl shadow-lg shrink-0">
+              <Truck size={17} className="text-white" />
+            </div>
+            <div className="min-w-0">
+              <p className="font-black text-sm text-white leading-tight tracking-[0.1em] uppercase truncate">ARTIC VMS</p>
+              <p className="text-[10px] text-sky-300/70 leading-tight">Fleet Management</p>
+            </div>
+          </Link>
         )}
+        {collapsed && (
+          <Link href="/" title="ARTIC VMS">
+            <div className="bg-gradient-to-br from-brand-500 to-cyan-400 p-2 rounded-xl shadow-lg">
+              <Truck size={17} className="text-white" />
+            </div>
+          </Link>
+        )}
+
+        <div className="flex items-center gap-1">
+          {onClose && (
+            <button onClick={onClose} className="lg:hidden p-1.5 text-sky-200/60 hover:text-white rounded-lg hover:bg-white/10 transition" aria-label="Close sidebar">
+              <X size={16} />
+            </button>
+          )}
+          <button
+            onClick={onToggleCollapse}
+            className="hidden lg:flex p-1.5 text-sky-200/50 hover:text-white rounded-lg hover:bg-white/10 transition"
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          >
+            {collapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}
+          </button>
+        </div>
       </div>
 
       {/* ── Role badge ──────────────────────────────────────────────────── */}
-      <div className="px-3 pt-3 pb-1 shrink-0">
-        <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-white/5 border border-white/8">
-          <div className="w-2 h-2 rounded-full bg-green-400 shrink-0 animate-pulse" />
-          <p className="text-xs font-semibold text-sky-100 flex-1 truncate">{role.replace(/_/g, ' ')}</p>
-          <ArrowLeftRight size={11} className="text-sky-300/60 shrink-0" />
+      {!collapsed && (
+        <div className="px-3 pt-2.5 pb-1 shrink-0">
+          <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/8">
+            <span className="w-1.5 h-1.5 rounded-full bg-green-400 shrink-0 animate-pulse" />
+            <p className="text-[11px] font-semibold text-sky-200 flex-1 truncate">{role.replace(/_/g, ' ')}</p>
+          </div>
         </div>
-      </div>
+      )}
+      {collapsed && (
+        <div className="flex justify-center pt-2 pb-1 shrink-0">
+          <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" title={role.replace(/_/g, ' ')} />
+        </div>
+      )}
 
-      {/* ── Navigation groups ──────────────────────────────────────────── */}
-      <nav className="flex-1 overflow-y-auto py-2 space-y-0.5 px-2">
-        {NAV_GROUPS.map(group => {
-          // Build items that belong to this group AND are visible to the active role.
-          // Use a Set to prevent duplicates when multiple items share an href.
-          const seenHrefs = new Set<string>();
-          const groupItems = group.paths
-            .flatMap(p => {
-              // Match by base path (strip query string for comparison)
-              const basePath = p.split('?')[0];
-              return roleItems.filter(item => item.href === p || item.href.split('?')[0] === basePath);
-            })
-            .filter(item => {
-              const key = item.href + item.label;
-              if (!allowed.has(key)) return false;
-              if (seenHrefs.has(item.href)) return false;
-              seenHrefs.add(item.href);
-              return true;
-            });
+      {/* ── Navigation sections ──────────────────────────────────────────── */}
+      <nav className="flex-1 overflow-y-auto py-1 space-y-0 px-2 overflow-x-hidden">
+        {NAV_SECTIONS.map(section => {
+          if (!visibleSectionIds.has(section.id)) return null;
 
-          if (!groupItems.length) return null;
+          // Items for this section, filtered to active role, deduplicated
+          const seen = new Set<string>();
+          const sectionItems = roleItems.filter(item => {
+            const href = item.href.split('?')[0];
+            const sid = HREF_SECTION[item.href] ?? HREF_SECTION[href];
+            if (sid !== section.id) return false;
+            if (seen.has(item.href)) return false;
+            seen.add(item.href);
+            return true;
+          });
 
-          const isOpen = openGroups.has(group.label);
-          const GroupIcon = group.icon;
+          if (!sectionItems.length) return null;
 
-          const hasActive = groupItems.some(item =>
-            pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href + '/'))
-          );
+          const SectionIcon = SECTION_ICONS[section.id] ?? Globe;
+          const isOpen = !collapsed && openSections.has(section.id);
+          const hasActiveItem = sectionItems.some(item => isActive(item.href));
 
+          if (collapsed) {
+            // Compact mode: show section icon + item icons as tooltips
+            return (
+              <div key={section.id} className="mb-1">
+                {sectionItems.map(item => {
+                  const Icon = ICONS[item.icon] ?? FileText;
+                  const active = isActive(item.href);
+                  return (
+                    <Link
+                      key={item.href + item.label}
+                      href={item.href}
+                      onClick={onClose}
+                      title={item.label}
+                      className={cn(
+                        'flex items-center justify-center w-10 h-10 mx-auto rounded-xl transition-all duration-150',
+                        active
+                          ? 'bg-brand-600 text-white shadow-[0_4px_12px_rgba(37,99,235,0.4)]'
+                          : 'text-slate-400 hover:bg-white/10 hover:text-white'
+                      )}
+                    >
+                      <Icon size={18} />
+                    </Link>
+                  );
+                })}
+              </div>
+            );
+          }
+
+          // Expanded mode: section header + items
           return (
-            <div key={group.label} className="mb-0.5">
-              {/* Group header */}
+            <div key={section.id} className="mb-0.5">
               <button
-                onClick={() => toggleGroup(group.label)}
+                onClick={() => toggleSection(section.id)}
                 className={cn(
-                  'w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold uppercase tracking-widest transition-all duration-150',
-                  hasActive
-                    ? 'text-cyan-300 bg-white/8'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
-                )}>
-                <GroupIcon size={13} className={cn('shrink-0', hasActive ? 'text-cyan-400' : 'text-slate-500')} />
-                <span className="flex-1 text-left">{group.label}</span>
+                  'w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-[0.12em] transition-all duration-150 group',
+                  hasActiveItem
+                    ? 'text-cyan-300'
+                    : 'text-slate-500 hover:text-slate-300'
+                )}
+              >
+                <SectionIcon size={12} className={cn('shrink-0', hasActiveItem ? 'text-cyan-400' : 'text-slate-600 group-hover:text-slate-400')} />
+                <span className="flex-1 text-left truncate">{section.label}</span>
                 <ChevronDown
-                  size={13}
-                  className={cn('shrink-0 transition-transform duration-200', isOpen ? 'rotate-0' : '-rotate-90')}
+                  size={11}
+                  className={cn('shrink-0 transition-transform duration-200 opacity-50', isOpen ? 'rotate-0' : '-rotate-90')}
                 />
               </button>
 
-              {/* Items */}
               {isOpen && (
-                <div className="ml-2 mt-0.5 space-y-0.5">
-                  {groupItems.map(item => {
-                    const Icon   = ICONS[item.icon] ?? FileText;
-                    const active = pathname === item.href ||
-                      (item.href !== '/dashboard' && item.href !== '/owner' && item.href !== '/rider' &&
-                       pathname.startsWith(item.href + '/'));
+                <div className="ml-1 mt-0.5 mb-1 space-y-0.5">
+                  {sectionItems.map(item => {
+                    const Icon = ICONS[item.icon] ?? FileText;
+                    const active = isActive(item.href);
 
                     return (
                       <Link
                         key={item.href + item.label}
                         href={item.href}
                         onClick={onClose}
-                        title={item.label}
                         className={cn(
                           'flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium transition-all duration-150 group',
                           active
-                            ? 'bg-gradient-to-r from-brand-600/90 to-cyan-500/80 text-white shadow-[0_6px_16px_rgba(37,99,235,0.28)]'
-                            : 'text-slate-300 hover:bg-white/8 hover:text-white',
-                        )}>
+                            ? 'bg-gradient-to-r from-brand-600/90 to-brand-500/70 text-white shadow-[0_4px_12px_rgba(37,99,235,0.3)]'
+                            : 'text-slate-400 hover:bg-white/8 hover:text-white'
+                        )}
+                      >
                         <Icon
-                          size={16}
+                          size={15}
                           className={cn(
                             'shrink-0 transition-colors',
-                            active ? 'text-white' : 'text-brand-300/80 group-hover:text-white',
+                            active ? 'text-white' : 'text-slate-500 group-hover:text-sky-300'
                           )}
                         />
-                        <span className="flex-1 truncate">{item.label}</span>
-                        {active && <ChevronRight size={12} className="opacity-50 shrink-0" />}
+                        <span className="flex-1 truncate leading-snug">{item.label}</span>
+                        {active && <ChevronRight size={11} className="shrink-0 opacity-40" />}
                       </Link>
                     );
                   })}
@@ -264,26 +289,34 @@ export function Sidebar({ onClose }: SidebarProps) {
         })}
       </nav>
 
-      {/* ── Workspace switcher ────────────────────────────────────────── */}
-      <div className="px-1 border-t border-brand-700/50 pt-2 shrink-0">
-        <WorkspaceSwitcher />
-      </div>
+      {/* ── Workspace switcher — hidden in compact ───────────────────── */}
+      {!collapsed && (
+        <div className="px-2 border-t border-white/8 pt-2 shrink-0">
+          <WorkspaceSwitcher />
+        </div>
+      )}
 
       {/* ── User card ─────────────────────────────────────────────────── */}
-      <div className="p-3 border-t border-brand-700/50 shrink-0">
+      <div className={cn('border-t border-white/8 shrink-0 p-2')}>
         <Link
           href="/profile"
           onClick={onClose}
-          className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-white/10 transition group cursor-pointer"
+          className={cn(
+            'flex items-center rounded-xl hover:bg-white/10 transition group cursor-pointer',
+            collapsed ? 'justify-center p-2' : 'gap-2.5 p-2'
+          )}
+          title={`${user?.firstName} ${user?.lastName}`}
         >
-          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-brand-500 to-cyan-500 flex items-center justify-center text-xs font-bold shrink-0 shadow-sm">
+          <div className="w-7 h-7 rounded-full bg-gradient-to-br from-brand-500 to-cyan-500 flex items-center justify-center text-xs font-bold shrink-0 shadow">
             {user?.firstName?.[0]}{user?.lastName?.[0]}
           </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium truncate">{user?.firstName} {user?.lastName}</p>
-            <p className="text-xs text-sky-300/70 truncate">{role.replace(/_/g,' ')}</p>
-          </div>
-          <Settings size={13} className="text-slate-400 group-hover:text-white transition shrink-0" />
+          {!collapsed && (
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-semibold text-white/90 truncate leading-tight">{user?.firstName} {user?.lastName}</p>
+              <p className="text-[10px] text-sky-300/60 truncate leading-tight">{role.replace(/_/g,' ')}</p>
+            </div>
+          )}
+          {!collapsed && <Settings size={12} className="text-slate-500 group-hover:text-white transition shrink-0" />}
         </Link>
       </div>
     </aside>
