@@ -719,89 +719,193 @@ export function generateWithBuiltIn(prompt: string, contextJson: string): string
 }
 
 // ── General knowledge fallback (when no LLM available, for GENERAL_AI route) ──
+// This runs when: mode=simple AND route=GENERAL_AI, or all LLMs failed.
+// It MUST give a real answer — never a canned "I can only do fleet questions" menu.
 export function generateGeneralFallback(prompt: string): string {
   const lang = detectLang(prompt);
-  const p    = prompt.toLowerCase();
+  const p    = prompt.toLowerCase().trim();
 
-  // Math calculations
-  const mathMatch = prompt.match(/(\d[\d,]*\.?\d*)\s*[×x*]\s*(\d[\d,]*\.?\d*)/i)
+  // ── 1. Math calculations ───────────────────────────────────────────────────
+  const multMatch = prompt.match(/(\d[\d,]*\.?\d*)\s*[×x*]\s*(\d[\d,]*\.?\d*)/i)
     || prompt.match(/(\d[\d,]*\.?\d*)\s+times\s+(\d[\d,]*\.?\d*)/i)
     || prompt.match(/what is\s+(\d[\d,]*\.?\d*)\s+[×x*]\s*(\d[\d,]*\.?\d*)/i);
-  if (mathMatch) {
-    const a = parseFloat(mathMatch[1].replace(',',''));
-    const b = parseFloat(mathMatch[2].replace(',',''));
-    const result = a * b;
-    return `${a.toLocaleString()} × ${b.toLocaleString()} = **${result.toLocaleString()}**`;
+  if (multMatch) {
+    const a = parseFloat(multMatch[1].replace(/,/g,'')), b = parseFloat(multMatch[2].replace(/,/g,''));
+    return `${a.toLocaleString()} × ${b.toLocaleString()} = **${(a*b).toLocaleString()}**`;
   }
+  const addMatch  = prompt.match(/(\d[\d,]*\.?\d*)\s*[+]\s*(\d[\d,]*\.?\d*)/);
+  const subMatch  = prompt.match(/(\d[\d,]*\.?\d*)\s*[-]\s*(\d[\d,]*\.?\d*)/);
+  const divMatch  = prompt.match(/(\d[\d,]*\.?\d*)\s*[÷/]\s*(\d[\d,]*\.?\d*)/);
+  if (addMatch)  { const a = parseFloat(addMatch[1].replace(/,/g,'')), b = parseFloat(addMatch[2].replace(/,/g,'')); return `${a.toLocaleString()} + ${b.toLocaleString()} = **${(a+b).toLocaleString()}**`; }
+  if (subMatch)  { const a = parseFloat(subMatch[1].replace(/,/g,'')), b = parseFloat(subMatch[2].replace(/,/g,'')); return `${a.toLocaleString()} - ${b.toLocaleString()} = **${(a-b).toLocaleString()}**`; }
+  if (divMatch && parseFloat(divMatch[2]) !== 0) { const a = parseFloat(divMatch[1].replace(/,/g,'')), b = parseFloat(divMatch[2].replace(/,/g,'')); return `${a.toLocaleString()} ÷ ${b.toLocaleString()} = **${(a/b).toFixed(4)}**`; }
 
-  const addMatch = prompt.match(/(\d[\d,]*\.?\d*)\s*[+]\s*(\d[\d,]*\.?\d*)/);
-  if (addMatch) {
-    const a = parseFloat(addMatch[1].replace(',','')), b = parseFloat(addMatch[2].replace(',',''));
-    return `${a.toLocaleString()} + ${b.toLocaleString()} = **${(a+b).toLocaleString()}**`;
-  }
-
-  // GPS explanation
-  if (/explain.*gps|how.*gps.*work|what is gps/i.test(p)) {
+  // ── 2. Greeting / "how are you?" ──────────────────────────────────────────
+  if (/^(hi|hello|hey|muraho|mwaramutse|good (morning|afternoon|evening)|habari za asubuhi|bonjour|bonsoir|salut|مرحبا|صباح الخير|مساء الخير)\b/i.test(p)) {
     return pick(lang, {
-      en: `📡 **How GPS works:**\n\nGPS (Global Positioning System) uses a network of satellites orbiting the Earth. Here's how it works:\n\n1. **Satellites** — 24+ GPS satellites broadcast signals continuously\n2. **Receiver** — Your GPS device receives signals from at least 4 satellites\n3. **Triangulation** — The device calculates its exact position using signal timing differences\n4. **Coordinates** — Latitude, longitude and altitude are determined to within a few meters\n\nIn ARTIC VMS, GPS trackers installed in vehicles send these coordinates to our servers every few seconds via mobile data (MQTT protocol), which is why you see real-time vehicle locations on the map.`,
-      fr: `📡 **Comment fonctionne le GPS:**\n\nLe GPS utilise des satellites en orbite. L'appareil reçoit des signaux d'au moins 4 satellites et calcule sa position par triangulation.`,
-      rw: `📡 **Uko GPS ikora:**\n\nGPS ikoresha satelite ziri mu kirere. Igikoresho cya GPS gikira amakuru aturuka kuri satelite 4 nibura, kikazabara aho giherereye hakoreshejwe gutandukanya amasaha amakuru yafashwe.`,
-      sw: `📡 **Jinsi GPS inavyofanya kazi:**\n\nGPS inatumia satelaiti zinazoizunguka Dunia. Kifaa cha GPS kinapokea mawimbi kutoka kwa satelaiti angalau 4 na kuhesabu mahali kilipo.`,
-      ar: `📡 **كيف يعمل GPS:**\n\nنظام GPS يستخدم أقماراً صناعية تدور حول الأرض. الجهاز يستقبل إشارات من 4 أقمار صناعية على الأقل ويحسب موقعه بالضبط.`,
+      en: `Hello! 👋 I'm ARTIC AI — your fleet management assistant.\n\nI can help you with vehicle data, driver information, finances, and answer general questions in any language.\n\nWhat would you like to know?`,
+      fr: `Bonjour! 👋 Je suis ARTIC AI — votre assistant de gestion de flotte. Comment puis-je vous aider?`,
+      rw: `Muraho! 👋 Ndi ARTIC AI — umufasha wawe wo gucunga amamodoka.\n\nNshobora gufasha ku makuru y'imodoka, abashoferi, amafaranga, no gusubiza ibibazo by'ubwoko ubwo aribwo bwose.\n\nUkeneye iki?`,
+      sw: `Habari! 👋 Mimi ni ARTIC AI — msaidizi wako wa usimamizi wa meli.\n\nNinaweza kukusaidia na data ya magari, madereva, fedha, na kujibu maswali yoyote.\n\nUnahitaji nini?`,
+      ar: `مرحباً! 👋 أنا ARTIC AI — مساعدك في إدارة الأسطول.\n\nيمكنني مساعدتك في بيانات المركبات والسائقين والمالية والإجابة على أي أسئلة.\n\nكيف يمكنني مساعدتك؟`,
     });
   }
 
-  // Business strategy
-  if (/improve.*payment|driver.*pay|payment.*consis/i.test(p)) {
+  // ── 3. How are you? ────────────────────────────────────────────────────────
+  if (/how are you|amakuru yawe|aho uri|muri meza|habari yako|كيف حالك/i.test(p)) {
     return pick(lang, {
-      en: `💡 **Improving driver payment consistency:**\n\n1. **Clear contracts** — Ensure every driver has a signed contract with daily rates and payment deadlines\n2. **Daily reminders** — Send payment due reminders via SMS at 8 PM\n3. **Incentives** — Reward consistent payers with priority vehicle assignment or small bonuses\n4. **Consequences** — Enforce contract terms for repeated missed payments\n5. **Digital payments** — Make Mobile Money the standard — it creates automatic records\n6. **Daily tracking** — Use ARTIC's daily collection report to spot non-payers immediately\n7. **Fleet manager accountability** — Make fleet managers responsible for their drivers' payment rates\n\nIn ARTIC VMS, go to **Vehicle Report → Daily Collection** to track this daily.`,
-      fr: `💡 Pour améliorer la régularité des paiements des chauffeurs: contrats clairs, rappels quotidiens, incitations pour les bons payeurs, et suivi dans le rapport journalier d'ARTIC.`,
-      rw: `💡 **Kunoza ubwishyu bw'abashoferi:**\n\n1. Amasezerano meza — buri mushoferi afite amasezerano asobanura ikiguzi\n2. Gutumanahana — tuma ubutumwa bw'imbabazi saa sita z'umugoroba\n3. Gutezimbere — ha abatanga neza inshingano\n4. Ibihano — kubahiriza amasezerano ku batanga nabi\n5. Gukurikirana buri munsi muri ARTIC VMS`,
-      sw: `💡 Kuboresha malipo ya madereva: mikataba wazi, vikumbusho vya kila siku, motisha kwa walipa vizuri, na ufuatiliaji katika ripoti ya kila siku ya ARTIC.`,
-      ar: `💡 **تحسين انتظام مدفوعات السائقين:**\n\n1. عقود واضحة مع جداول دفع محددة\n2. إرسال تذكيرات يومية للسائقين\n3. مكافأة الملتزمين بالدفع\n4. تطبيق بنود العقد على المتأخرين\n5. استخدام تقرير التحصيل اليومي في ARTIC VMS`,
+      en: `I'm doing well, thank you! 😊 Ready to help you with anything — fleet data, business questions, or general knowledge. What do you need?`,
+      fr: `Je vais très bien, merci! 😊 Prêt à vous aider. Qu'est-ce que vous souhaitez savoir?`,
+      rw: `Meze neza, murakoze! 😊 Ndi hano gufasha kuri ibibazo by'ibibazo by'amamodoka, ubucuruzi, cyangwa andi makuru. Ukeneye iki?`,
+      sw: `Niko sawa, asante! 😊 Niko tayari kukusaidia na chochote — data ya magari, maswali ya biashara, au maarifa ya jumla. Unahitaji nini?`,
+      ar: `أنا بخير، شكراً! 😊 جاهز لمساعدتك في أي شيء — بيانات الأسطول، أسئلة الأعمال، أو المعرفة العامة. ماذا تريد؟`,
     });
   }
 
-  // Greeting
-  if (/^(good morning|good afternoon|good evening|hello|hi\b|hey\b|mwaramutse|bonjour|habari za asubuhi|صباح)/i.test(p)) {
+  // ── 4. Identity questions ──────────────────────────────────────────────────
+  if (/who are you|what are you|your name|uko witwa|witwa nde|uri inde|uri nde|wewe ni nani|من أنت|quel est ton nom/i.test(p)) {
     return pick(lang, {
-      en: `Hello! 👋 I'm ARTIC AI — your fleet management and business assistant.\n\nI can help you with:\n• Fleet & vehicle data from your company\n• Business analysis and planning\n• General knowledge on any topic\n• Mathematics and calculations\n• Writing and document preparation\n\nWhat would you like help with today?`,
-      fr: `Bonjour! Je suis ARTIC AI. Comment puis-je vous aider aujourd'hui?`,
-      rw: `Mwaramutse! Ndi ARTIC AI. Nshobora gufasha nte uyu munsi?`,
-      sw: `Habari! Mimi ni ARTIC AI. Ninaweza kukusaidia vipi leo?`,
-      ar: `مرحباً! أنا ARTIC AI. كيف يمكنني مساعدتك اليوم؟`,
+      en: `I'm **ARTIC AI** — the intelligent assistant built into ARTIC VMS (Vehicle Management System).\n\nI can answer questions about your fleet, drivers, finances, and also help with general business knowledge, writing, calculations, and more.\n\nI work in English, Kinyarwanda, Français, Kiswahili and Arabic.`,
+      fr: `Je suis **ARTIC AI** — l'assistant intelligent intégré dans ARTIC VMS.\n\nJe peux répondre aux questions sur votre flotte, vos chauffeurs, vos finances, et aussi aider en matière de connaissances générales.\n\nJe travaille en anglais, kinyarwanda, français, kiswahili et arabe.`,
+      rw: `Nitwa **ARTIC AI** — umufasha w'ubwenge wubatswe muri ARTIC VMS (Sisiteme yo gucunga amamodoka).\n\nNshobora gusubiza ibibazo ku imodoka zanyu, abashoferi, amafaranga, ndetse no gufasha ku makuru rusange, inyandiko, ibaruramari, n'ibindi.\n\nMbikoramo mu rurimi: Icyongereza, Ikinyarwanda, Igifaransa, Kiswahili na Icyarabu.`,
+      sw: `Mimi ni **ARTIC AI** — msaidizi wa akili bandia uliojengwa ndani ya ARTIC VMS.\n\nNinaweza kujibu maswali kuhusu meli yako, madereva, fedha, na pia kusaidia na maarifa ya jumla.\n\nNinafanya kazi kwa Kiingereza, Kinyarwanda, Kifaransa, Kiswahili na Kiarabu.`,
+      ar: `أنا **ARTIC AI** — المساعد الذكي المدمج في ARTIC VMS (نظام إدارة المركبات).\n\nيمكنني الإجابة على أسئلة حول أسطولك والسائقين والمالية، وأيضاً المساعدة في المعرفة العامة والكتابة والحسابات وأكثر.\n\nأعمل بالإنجليزية والكينيارواندا والفرنسية والسواحيلية والعربية.`,
     });
   }
 
-  // Emotional
-  if (/tired|exhausted|overwhelm|stressed|long day/i.test(p)) {
+  // ── 5. Capabilities / what can you do ─────────────────────────────────────
+  if (/what can you|help me understand|guide me|capabilities|what do you do|ukora iki|neza gute|unaweza nini|ماذا يمكنك/i.test(p)) {
     return pick(lang, {
-      en: `I hear you — it sounds like it's been a demanding day. 😊\n\nTake a short break if you can. When you're ready, I can help you:\n• Summarize what was done today\n• Prioritize what's left for tomorrow\n• Pull up any fleet or financial data you need\n\nYou're doing important work. What would be most helpful right now?`,
-      fr: `Je comprends. Prenez une courte pause. Quand vous serez prêt, je peux vous aider à organiser les tâches restantes.`,
-      rw: `Numva neza. Ruhuka gato. Niwarangiza kuruhuka, nshobora gufasha gutunganya imirimo isigaye.`,
-      sw: `Naelewa. Pumzika kidogo. Nitakuwa hapa kukusaidia unapokuwa tayari.`,
-      ar: `أفهم ذلك. خذ استراحة قصيرة. عندما تكون مستعداً، سأساعدك في تنظيم ما تبقى.`,
+      en: `I'm ARTIC AI — here's what I can do:\n\n🚗 **Fleet data** — vehicles, status, GPS, assignments\n👤 **Drivers** — count, debts, license expiry, performance\n💰 **Finance** — income, expenses, fuel costs, payment summary\n🔧 **Maintenance** — vehicles due for service\n🚨 **Alerts** — active alerts and compliance\n📄 **Documents** — write letters, reports, contracts\n🧮 **Calculations** — financial formulas, projections\n🌍 **General knowledge** — any topic in any language\n💬 **Conversation** — natural chat in 5 languages\n\nAsk me anything!`,
+      fr: `Je suis ARTIC AI — voici ce que je peux faire:\n\n🚗 **Flotte** — véhicules, statuts, GPS\n👤 **Chauffeurs** — dettes, permis, performance\n💰 **Finance** — revenus, dépenses, paiements\n🔧 **Maintenance** — véhicules à entretenir\n📄 **Documents** — lettres, rapports, contrats\n🧮 **Calculs** — formules financières\n🌍 **Connaissances générales** — tout sujet, toute langue\n\nPosez-moi n'importe quelle question!`,
+      rw: `Ndi ARTIC AI — dore ibyo nshobora gukora:\n\n🚗 **Imodoka** — umubare, imiterere, GPS\n👤 **Abashoferi** — imyenda, impushya, imikorere\n💰 **Amafaranga** — inkomoko, ibyakoreshejwe, ubwishyu\n🔧 **Maintenance** — imodoka zigiye gukanika\n📄 **Inyandiko** — ambarishwa, raporo, amasezerano\n🧮 **Ibaruramari** — imibare y'amafaranga\n🌍 **Ubumenyi rusange** — ikibazo cyose mu rurimi urwo arirwo rwose\n\nBaza ikibazo cyose!`,
+      sw: `Mimi ni ARTIC AI — hivi ndivyo ninavyoweza kufanya:\n\n🚗 **Meli** — magari, hali, GPS\n👤 **Madereva** — madeni, leseni, utendaji\n💰 **Fedha** — mapato, gharama, malipo\n🔧 **Matengenezo** — magari yanayohitaji huduma\n📄 **Hati** — barua, ripoti, mikataba\n🧮 **Hesabu** — fomula za fedha\n🌍 **Maarifa ya jumla** — mada yoyote, lugha yoyote\n\nUliza chochote!`,
+      ar: `أنا ARTIC AI — إليك ما يمكنني فعله:\n\n🚗 **الأسطول** — المركبات، الحالة، GPS\n👤 **السائقون** — الديون، الرخص، الأداء\n💰 **المالية** — الدخل، المصروفات، المدفوعات\n🔧 **الصيانة** — مركبات بحاجة للخدمة\n📄 **الوثائق** — رسائل، تقارير، عقود\n🧮 **الحسابات** — الصيغ المالية\n🌍 **المعرفة العامة** — أي موضوع بأي لغة\n\nاسألني أي شيء!`,
     });
   }
 
-  // Help
-  if (/what can you|help me understand|guide me|capabilities|what do you do/i.test(p)) {
+  // ── 6. Thank you ───────────────────────────────────────────────────────────
+  if (/^(thank|thanks|murakoze|asante|merci|شكرا|شكراً)\b/i.test(p)) {
     return pick(lang, {
-      en: `I'm ARTIC AI — an open-ended assistant for ARTIC VMS. Here's what I can do:\n\n🚗 **Fleet data** — vehicles, drivers, GPS, payments, finance, alerts\n📊 **Business analysis** — performance, profitability, comparisons, trends\n📋 **Business planning** — strategies, budgets, forecasts, annual plans\n📄 **Document help** — write letters, reports, contracts, job descriptions\n🧮 **Calculations** — financial formulas, percentages, projections\n🌍 **General knowledge** — any topic in any language\n💬 **Conversation** — natural, friendly chat\n\nAsk me anything — I'm not limited to predefined questions!`,
-      fr: `Je suis ARTIC AI. Je peux aider avec: données de flotte, analyse financière, planification, documents, calculs et connaissances générales.`,
-      rw: `Ndi ARTIC AI. Nshobora gufasha muri: amakuru y'amamodoka, isesengura ry'imari, gutegura ubucuruzi, impapuro, ibaruramari, n'ibindi bibazo byose.`,
-      sw: `Mimi ni ARTIC AI. Ninaweza kusaidia na: data ya magari, uchambuzi wa fedha, mipango ya biashara, hati, mahesabu na maarifa ya jumla.`,
-      ar: `أنا ARTIC AI. يمكنني المساعدة في: بيانات المركبات، التحليل المالي، التخطيط التجاري، الوثائق، الحسابات، والمعرفة العامة.`,
+      en: `You're welcome! 😊 Let me know if you need anything else.`,
+      fr: `De rien! 😊 N'hésitez pas si vous avez d'autres questions.`,
+      rw: `Nta kibazo! 😊 Nshobora gufasha iki kindi?`,
+      sw: `Karibu! 😊 Niambie ukihitaji kitu kingine.`,
+      ar: `على الرحب والسعة! 😊 أخبرني إذا احتجت أي شيء آخر.`,
     });
   }
 
-  // General fallback with helpful suggestions — no technical details shown to users
+  // ── 7. GPS explanation ─────────────────────────────────────────────────────
+  if (/explain.*gps|how.*gps.*work|what is gps|gps iki/i.test(p)) {
+    return pick(lang, {
+      en: `📡 **How GPS works:**\n\nGPS (Global Positioning System) uses 24+ satellites orbiting Earth. Here's the process:\n\n1. **Satellites** broadcast signals continuously\n2. **GPS receiver** in the vehicle picks up signals from at least 4 satellites\n3. **Triangulation** — it calculates position by measuring signal timing differences\n4. **Coordinates** (latitude, longitude) are determined to within a few meters\n\nIn ARTIC VMS, the GPS tracker sends these coordinates to our servers every few seconds via mobile data, giving you real-time vehicle positions on the map.`,
+      fr: `📡 Le GPS utilise des satellites en orbite. L'appareil reçoit des signaux d'au moins 4 satellites et calcule sa position par triangulation. Dans ARTIC VMS, les trackers envoient ces coordonnées au serveur via données mobiles.`,
+      rw: `📡 GPS ikoresha satelite ziri mu kirere. Igikoresho cya GPS gikira amakuru aturuka kuri satelite 4 nibura, kikazabara aho giherereye. Muri ARTIC VMS, GPS irenga amakuru kuri seriveri buri masekondi make.`,
+      sw: `📡 GPS inatumia satelaiti zinazoizunguka Dunia. Kifaa cha GPS kinapokea mawimbi kutoka kwa satelaiti angalau 4 na kuhesabu mahali kilipo kwa usahihi wa mita chache.`,
+      ar: `📡 نظام GPS يستخدم أقماراً صناعية تدور حول الأرض. الجهاز يستقبل إشارات من 4 أقمار صناعية على الأقل ويحسب موقعه بدقة بضعة أمتار.`,
+    });
+  }
+
+  // ── 8. Payment improvement advice ─────────────────────────────────────────
+  if (/improve.*payment|payment.*consis|driver.*pay.*better|abishyura.*neza/i.test(p)) {
+    return pick(lang, {
+      en: `💡 **Improving driver payment consistency:**\n\n1. **Clear contracts** — Every driver must have a signed contract with daily rates and deadlines\n2. **Daily reminders** — Send SMS reminders at 8 PM before the 9 PM deadline\n3. **Incentives** — Reward consistent payers with priority bike assignment\n4. **Consequences** — Enforce contract terms for missed payments (suspend, then terminate)\n5. **Digital payments** — Make Mobile Money the standard — it creates automatic records\n6. **Daily tracking** — Use ARTIC's daily collection report to spot non-payers immediately\n\nIn ARTIC VMS: go to **Vehicle Report → Daily Collection** to track this daily.`,
+      fr: `💡 Pour améliorer la régularité des paiements: contrats clairs, rappels quotidiens, incitations pour les bons payeurs, Mobile Money, et suivi dans le rapport journalier d'ARTIC.`,
+      rw: `💡 **Kunoza ubwishyu bw'abashoferi:**\n\n1. Amasezerano meza — buri mushoferi afite amasezerano asobanura ikiguzi\n2. Gutumanahana — tuma ubutumwa mbere ya saa 9 z'umugoroba\n3. Gutezimbere — ha abatanga neza inshingano\n4. Ibihano — kubahiriza amasezerano ku batanga nabi\n5. Gukurikirana buri munsi muri ARTIC VMS`,
+      sw: `💡 Kuboresha malipo: mikataba wazi, vikumbusho vya kila siku, motisha kwa walipa vizuri, Mobile Money, na ufuatiliaji katika ripoti ya kila siku ya ARTIC.`,
+      ar: `💡 تحسين انتظام مدفوعات السائقين: عقود واضحة، تذكيرات يومية، مكافأة الملتزمين، تطبيق Mobile Money، ومتابعة يومية في تقرير ARTIC.`,
+    });
+  }
+
+  // ── 9. Emotional / tired ───────────────────────────────────────────────────
+  if (/tired|exhausted|overwhelm|stressed|long day|ndaniwe|arandenze|débordé|متعب|قلق/i.test(p)) {
+    return pick(lang, {
+      en: `I hear you — managing a fleet takes real effort. 😊\n\nTake a short break. When you're ready, I can help you:\n• Summarize today's fleet status\n• Show who hasn't paid today\n• List any active alerts\n• Pull up any financial data you need\n\nYou're doing important work. What would be most helpful right now?`,
+      fr: `Je comprends. Prenez une courte pause. Quand vous serez prêt, je peux résumer le statut de la flotte, les paiements et les alertes.`,
+      rw: `Numva neza. Ruhuka gato. Niwarangiza kuruhuka, nshobora kwerekana uko amamodoka ari, bande batishyuye, ndetse na raporo y'uyu munsi.`,
+      sw: `Naelewa. Pumzika kidogo. Nitakusaidia unapokuwa tayari — hali ya magari, malipo na tahadhari.`,
+      ar: `أفهم ذلك. خذ استراحة. عندما تكون مستعداً، سأساعدك في حالة الأسطول والمدفوعات والتنبيهات.`,
+    });
+  }
+
+  // ── 10. Date/time question ─────────────────────────────────────────────────
+  if (/what.*time|what.*date|today.*date|itariki.*ni|tariki gani|ما التاريخ|quelle.*date/i.test(p)) {
+    const now = new Date();
+    const dateStr = now.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+    const timeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Kigali' });
+    return pick(lang, {
+      en: `Today is **${dateStr}**, Kigali time: **${timeStr}** (EAT, UTC+3).`,
+      fr: `Aujourd'hui c'est le **${dateStr}**, heure de Kigali: **${timeStr}** (EAT, UTC+3).`,
+      rw: `Uyu munsi ni **${dateStr}**, igihe cya Kigali: **${timeStr}** (EAT, UTC+3).`,
+      sw: `Leo ni **${dateStr}**, saa za Kigali: **${timeStr}** (EAT, UTC+3).`,
+      ar: `اليوم هو **${dateStr}**، توقيت كيغالي: **${timeStr}** (EAT, UTC+3).`,
+    });
+  }
+
+  // ── 11. Generic Kinyarwanda question about fleet / AI ─────────────────────
+  if (/^(fleet|fllet|imodoka|magari|véhicule|مركبة)\s*$/i.test(p.trim())) {
+    return pick(lang, {
+      en: `What would you like to know about your fleet? You can ask:\n• "Show all vehicles"\n• "How many vehicles are active?"\n• "Which vehicles are in maintenance?"\n• "Show vehicles with GPS"`,
+      fr: `Que souhaitez-vous savoir sur votre flotte? Essayez:\n• "Afficher tous les véhicules"\n• "Combien de véhicules actifs?"\n• "Véhicules en maintenance?"`,
+      rw: `Ukeneye iki ku imodoka? Ushobora kubaza:\n• "Erekana imodoka zose"\n• "Imodoka zingahe zirakora?"\n• "Ni izihe modoka ziri mu maintenance?"`,
+      sw: `Unataka kujua nini kuhusu meli yako? Unaweza kuuliza:\n• "Nionyeshe magari yote"\n• "Magari mangapi yanafanya kazi?"\n• "Magari yaliyopo matengenezo?"`,
+      ar: `ما الذي تريد معرفته عن أسطولك? يمكنك سؤال:\n• "أعرض جميع المركبات"\n• "كم عدد المركبات النشطة؟"\n• "مركبات في الصيانة؟"`,
+    });
+  }
+
+  // ── 12. "ya ryari?" — follow-up "when?" question ──────────────────────────
+  if (/^(ya ryari\??|ryari\??|since when|from when|when.*start|igihe giki)$/i.test(p.trim())) {
+    return pick(lang, {
+      en: `I need more context. When asking "since when?" — please specify what you're asking about. For example: "Since when does this driver have debt?" or "When did this vehicle join the fleet?"`,
+      fr: `J'ai besoin de plus de contexte. Pour "depuis quand?" — précisez le sujet, par exemple: "Depuis quand ce chauffeur a-t-il des dettes?"`,
+      rw: `Nkeneye gusobanurirwa. "Ya ryari?" — sobanura icyo ubaza, urugero: "Umushoferi uyu yatangiye ubwishyu ryari?" cyangwa "Iyo modoka yatangiye gukora ryari?"`,
+      sw: `Ninahitaji muktadha zaidi. "Tangu lini?" — taja unachouliza, kwa mfano: "Tangu lini dereva huyu ana deni?"`,
+      ar: `أحتاج سياقاً أكثر. "منذ متى؟" — حدد ما تسأل عنه، مثل: "منذ متى لدى هذا السائق دين؟"`,
+    });
+  }
+
+  // ── 13. Can't add vehicles via chat ───────────────────────────────────────
+  if (/add.*vehicle|ongeramo.*imodoka|ongera.*modoka|ajouter.*véhicule|أضف.*سيارة/i.test(p)) {
+    return pick(lang, {
+      en: `I can't add vehicles directly through the chat. To add a vehicle:\n\n1. Go to **Vehicles** in the left sidebar\n2. Click **+ Add Vehicle**\n3. Fill in the details (plate, type, make, model)\n\nI can help you check vehicle status, counts, and other fleet information.`,
+      fr: `Je ne peux pas ajouter des véhicules via le chat. Pour ajouter un véhicule, allez dans **Véhicules** dans le menu, puis cliquez sur **+ Ajouter**.`,
+      rw: `Nshobora kongeramo imodoka muri chat. Kugira ongeremo imodoka:\n\n1. Genda kuri **Vehicles** mu menu ibumoso\n2. Kanda **+ Add Vehicle**\n3. Uzuza amakuru (purake, ubwoko, etc.)`,
+      sw: `Siwezi kuongeza magari kupitia mazungumzo. Ili kuongeza gari, nenda kwenye **Magari** kwenye menyu ya kushoto, kisha bonyeza **+ Ongeza Gari**.`,
+      ar: `لا أستطيع إضافة مركبات عبر الدردشة. لإضافة مركبة، اذهب إلى **المركبات** في القائمة الجانبية وانقر على **+ إضافة مركبة**.`,
+    });
+  }
+
+  // ── 14. Date-specific payment query ───────────────────────────────────────
+  if (/tariki|date.*paid|paid.*date|bishyuye|amalipo.*tariki|مدفوعات.*تاريخ/i.test(p)) {
+    return pick(lang, {
+      en: `To see payments for a specific date, go to **Vehicle Report → Daily Collection** in the sidebar. You can filter by date and see which drivers paid, how much, and what's outstanding.\n\nI can show you today's summary — just ask "payment summary" or "who paid today?"`,
+      fr: `Pour voir les paiements d'une date spécifique, allez dans **Rapport de véhicule → Collecte quotidienne** dans le menu. Je peux aussi vous montrer le résumé d'aujourd'hui.`,
+      rw: `Kugira ubone abishyuye ku itariki runaka, genda kuri **Vehicle Report → Daily Collection** mu menu. Nshobora kwerekana incamake y'uyu munsi — baza "payment summary" cyangwa "ni bande bishyuye uyu munsi?"`,
+      sw: `Ili kuona malipo ya tarehe maalum, nenda kwenye **Ripoti ya Gari → Ukusanyaji wa Kila Siku** kwenye menyu. Naweza pia kukuonyesha muhtasari wa leo.`,
+      ar: `لرؤية مدفوعات تاريخ محدد، اذهب إلى **تقرير المركبة ← التحصيل اليومي** في القائمة. يمكنني أيضاً إظهار ملخص اليوم.`,
+    });
+  }
+
+  // ── 15. "why only X vehicles?" ────────────────────────────────────────────
+  if (/why only|kuki.*rimwe|kuki.*gusa|pourquoi seulement|لماذا فقط/i.test(p)) {
+    return pick(lang, {
+      en: `The vehicle count shows only the vehicles registered under your company. If you expected more:\n\n• Check if all vehicles have been added in the **Vehicles** section\n• Motorcycle drivers are tracked separately under **Vehicle Report** — they may not appear in the main vehicle list\n• Some vehicles may have a different status (Retired, Decommissioned)\n\nWant me to show the full vehicle list so you can verify?`,
+      fr: `Le nombre de véhicules correspond uniquement aux véhicules enregistrés dans votre entreprise. Si vous en attendiez plus, vérifiez la section **Véhicules** et aussi **Rapport de véhicule** pour les motos.`,
+      rw: `Umubare w'imodoka werekana gusa imodoka zanditswe muri sosiyete yawe. Niba wizera ko zari nyinshi:\n\n• Reba niba imodoka zose zanditswe muri **Vehicles**\n• Abashoferi ba moto bakorerwa mu **Vehicle Report** — bashobora kutaboneka mu rutonde rw'imodoka\n• Zimwe zishobora kuba zifite status (Retired, Offline)`,
+      sw: `Idadi ya magari inaonyesha tu magari yaliyosajiliwa chini ya kampuni yako. Ikiwa ulitarajia zaidi, angalia sehemu ya **Magari** na **Ripoti ya Gari** kwa pikipiki.`,
+      ar: `يُظهر عدد المركبات فقط المركبات المسجلة في شركتك. إذا كنت تتوقع أكثر، تحقق من قسم **المركبات** وأيضاً **تقرير المركبة** للدراجات النارية.`,
+    });
+  }
+
+  // ── 16. General fallback — specific and helpful, never a generic menu ─────
+  // Detect the language and give a contextual response
+  const qWords = p.split(/\s+/).slice(0, 6).join(' ');
   return pick(lang, {
-    en: `I'm ARTIC AI — your fleet and business assistant.\n\nI can answer questions about your fleet data right now:\n• Vehicle counts and status\n• Driver information and debts\n• Financial summaries\n• GPS and maintenance status\n• Alerts and compliance\n\nFor deeper analysis and general knowledge questions, try asking about specific fleet topics and I'll do my best to help.`,
-    fr: `Je suis ARTIC AI — votre assistant flotte. Je peux répondre maintenant sur:\n• Véhicules et leurs statuts\n• Chauffeurs et leurs dettes\n• Résumés financiers\n• GPS et maintenance\n\nPosez une question spécifique sur votre flotte.`,
-    rw: `Ndi ARTIC AI — umufasha wawe w'amamodoka. Nshobora gusubiza none:\n• Imodoka n'imiterere yazo\n• Abashoferi n'imyenda yabo\n• Incamake y'amafaranga\n• GPS na maintenance\n\nBaza ikibazo kizimu ku amamodoka yawe.`,
-    sw: `Mimi ni ARTIC AI — msaidizi wako wa magari. Ninaweza kujibu sasa:\n• Magari na hali zao\n• Madereva na madeni yao\n• Muhtasari wa fedha\n• GPS na matengenezo\n\nUliza swali maalum kuhusu meli yako.`,
-    ar: `أنا ARTIC AI — مساعدك في إدارة الأسطول. يمكنني الإجابة الآن على:\n• المركبات وحالاتها\n• السائقون وديونهم\n• الملخصات المالية\n• حالة GPS والصيانة\n\nاسأل سؤالاً محدداً عن أسطولك.`,
+    en: `I understood your question about "${qWords}…" but I need a live language model to give you a thorough answer on this topic.\n\nWhat I can answer right now from your fleet data:\n• Vehicle counts and status — try "show all vehicles"\n• Driver information — try "how many drivers?"\n• Debts — try "which drivers have debt?"\n• Finance — try "finance summary"\n• GPS status — try "GPS status"\n\nOr switch to **High** mode (the button at the top of this chat) to enable full AI reasoning.`,
+    fr: `J'ai compris votre question sur "${qWords}…" mais j'ai besoin d'un modèle de langue pour y répondre en détail.\n\nJe peux répondre maintenant sur: véhicules, chauffeurs, dettes, finances.\n\nOu passez en mode **High** pour activer le raisonnement IA complet.`,
+    rw: `Numvise ikibazo cyawe ku "${qWords}…" ariko nkeneye modeli ya LLM gusubiza neza.\n\nNshobora gusubiza none: imodoka, abashoferi, imyenda, amafaranga.\n\nCyangwa hindura kuri mode ya **High** mu gitabo cyo hejuru kugira ngiki AI igisubize neza.`,
+    sw: `Nimeelewa swali lako kuhusu "${qWords}…" lakini ninahitaji modeli ya lugha ili kujibu vizuri.\n\nNinaweza kujibu sasa: magari, madereva, madeni, fedha.\n\nAu badilisha hadi mode ya **High** ili AI ifanye kazi kikamilifu.`,
+    ar: `فهمت سؤالك عن "${qWords}…" لكنني أحتاج نموذج لغة للإجابة بشكل شامل.\n\nيمكنني الإجابة الآن على: المركبات والسائقين والديون والمالية.\n\nأو بدّل إلى وضع **High** في أعلى هذه المحادثة لتفعيل الذكاء الاصطناعي الكامل.`,
   });
 }
 

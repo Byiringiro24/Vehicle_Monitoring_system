@@ -96,6 +96,11 @@ function EditDriverModal({ driver, onClose }: { driver: any; onClose: () => void
     weeklyRate:     String(driver.weeklyRate ?? 42000),
     paymentType:    driver.paymentType    ?? 'DAILY',
     paymentDeadline: driver.paymentDeadline ?? '21:00',
+    // Contract type distinction
+    contractType:       driver.contractType       ?? 'VERSEMENT',
+    versementFrequency: driver.versementFrequency ?? 'DAILY',
+    salaryAmount:       String(driver.salaryAmount ?? ''),
+    salaryPayDay:       String(driver.salaryPayDay ?? '25'),
     status:         driver.status         ?? 'ACTIVE',
     notes:          driver.notes          ?? '',
   });
@@ -179,27 +184,58 @@ function EditDriverModal({ driver, onClose }: { driver: any; onClose: () => void
 
         {/* Payment config */}
         <div>
-          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Payment Configuration</p>
+          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Contract Type & Payment</p>
+          {/* Contract type */}
+          <div className="grid grid-cols-2 gap-2 mb-3">
+            {(['VERSEMENT', 'SALARY'] as const).map(ct => (
+              <button key={ct} type="button"
+                onClick={() => setForm(f => ({ ...f, contractType: ct }))}
+                className={[
+                  'px-3 py-2.5 rounded-lg border text-xs font-medium text-left transition',
+                  form.contractType === ct
+                    ? 'bg-indigo-600 text-white border-indigo-600'
+                    : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50',
+                ].join(' ')}>
+                <p className="font-semibold">{ct}</p>
+                <p className={`text-[10px] leading-snug mt-0.5 ${form.contractType === ct ? 'text-indigo-200' : 'text-gray-400'}`}>
+                  {ct === 'VERSEMENT' ? 'Driver pays company' : 'Company pays driver salary'}
+                </p>
+              </button>
+            ))}
+          </div>
           <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">Daily rate (RWF)</label>
-              <input type="number" value={form.dailyRate} onChange={set('dailyRate')}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-brand-500" />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">Weekly rate (RWF)</label>
-              <input type="number" value={form.weeklyRate} onChange={set('weeklyRate')}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-brand-500" />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">Payment type</label>
-              <select value={form.paymentType} onChange={set('paymentType')}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-brand-500">
-                <option value="DAILY">Daily</option>
-                <option value="WEEKLY">Weekly</option>
-                <option value="MONTHLY">Monthly</option>
-              </select>
-            </div>
+            {form.contractType === 'VERSEMENT' ? (
+              <>
+                <div>
+                  <label className="block text-xs font-medium text-gray-600 mb-1">Daily rate (RWF)</label>
+                  <input type="number" value={form.dailyRate} onChange={set('dailyRate')}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-600 mb-1">Versement frequency</label>
+                  <select value={form.versementFrequency} onChange={set('versementFrequency')}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-brand-500">
+                    <option value="DAILY">Daily</option>
+                    <option value="WEEKLY">Weekly</option>
+                    <option value="MONTHLY">Monthly</option>
+                  </select>
+                </div>
+              </>
+            ) : (
+              <>
+                <div>
+                  <label className="block text-xs font-medium text-gray-600 mb-1">Monthly salary (RWF)</label>
+                  <input type="number" value={form.salaryAmount} onChange={set('salaryAmount')}
+                    placeholder="150000"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-600 mb-1">Pay day (day of month)</label>
+                  <input type="number" min="1" max="31" value={form.salaryPayDay} onChange={set('salaryPayDay')}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+                </div>
+              </>
+            )}
             <div>
               <label className="block text-xs font-medium text-gray-600 mb-1">Payment deadline (time)</label>
               <input type="time" value={form.paymentDeadline} onChange={set('paymentDeadline')}
@@ -389,11 +425,37 @@ export default function MotoDriverDetailPage() {
 
         {/* Payment config */}
         <div className="mt-4 pt-4 border-t border-gray-100">
-          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Payment Configuration</p>
+          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Contract & Payment</p>
+          {/* Contract type badge */}
+          <div className="flex items-center gap-2 mb-2">
+            <span className={[
+              'text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wide',
+              (d.contractType ?? 'VERSEMENT') === 'VERSEMENT'
+                ? 'bg-indigo-100 text-indigo-700'
+                : 'bg-green-100 text-green-700',
+            ].join(' ')}>
+              {d.contractType ?? 'VERSEMENT'}
+            </span>
+            <span className="text-xs text-gray-500">
+              {(d.contractType ?? 'VERSEMENT') === 'VERSEMENT'
+                ? 'Driver pays company'
+                : 'Company pays driver salary'}
+            </span>
+          </div>
           <div className="grid grid-cols-3 gap-3 text-sm">
-            <div><p className="text-xs text-gray-400">Daily rate</p><p className="font-medium">RWF {(d.dailyRate ?? 0).toLocaleString()}</p></div>
-            <div><p className="text-xs text-gray-400">Weekly rate</p><p className="font-medium">RWF {(d.weeklyRate ?? 0).toLocaleString()}</p></div>
-            <div><p className="text-xs text-gray-400">Type</p><p className="font-medium">{d.paymentType}</p></div>
+            {(d.contractType ?? 'VERSEMENT') === 'VERSEMENT' ? (
+              <>
+                <div><p className="text-xs text-gray-400">Daily rate</p><p className="font-medium">RWF {(d.dailyRate ?? 0).toLocaleString()}</p></div>
+                <div><p className="text-xs text-gray-400">Frequency</p><p className="font-medium">{d.versementFrequency ?? d.paymentType ?? 'DAILY'}</p></div>
+                <div><p className="text-xs text-gray-400">Deadline</p><p className="font-medium">{d.paymentDeadline ?? '21:00'}</p></div>
+              </>
+            ) : (
+              <>
+                <div><p className="text-xs text-gray-400">Monthly salary</p><p className="font-medium">RWF {(d.salaryAmount ?? 0).toLocaleString()}</p></div>
+                <div><p className="text-xs text-gray-400">Pay day</p><p className="font-medium">{d.salaryPayDay ? `Day ${d.salaryPayDay}` : 'Day 25'}</p></div>
+                <div><p className="text-xs text-gray-400">Type</p><p className="font-medium">Employment</p></div>
+              </>
+            )}
           </div>
           {d.notes && (
             <p className="mt-3 text-xs text-gray-500 bg-gray-50 rounded-lg px-3 py-2">{d.notes}</p>

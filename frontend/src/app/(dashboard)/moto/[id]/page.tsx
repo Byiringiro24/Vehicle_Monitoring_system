@@ -96,6 +96,10 @@ function EditDriverModal({ driver, onClose }: { driver: any; onClose: () => void
     weeklyRate:     String(driver.weeklyRate ?? 42000),
     paymentType:    driver.paymentType    ?? 'DAILY',
     paymentDeadline: driver.paymentDeadline ?? '21:00',
+    contractType:       driver.contractType       ?? 'VERSEMENT',
+    versementFrequency: driver.versementFrequency ?? 'DAILY',
+    salaryAmount:       String(driver.salaryAmount ?? ''),
+    salaryPayDay:       String(driver.salaryPayDay ?? '25'),
     status:         driver.status         ?? 'ACTIVE',
     notes:          driver.notes          ?? '',
   });
@@ -179,27 +183,56 @@ function EditDriverModal({ driver, onClose }: { driver: any; onClose: () => void
 
         {/* Payment config */}
         <div>
-          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Payment Configuration</p>
+          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Contract Type & Payment</p>
+          <div className="grid grid-cols-2 gap-2 mb-3">
+            {(['VERSEMENT', 'SALARY'] as const).map(ct => (
+              <button key={ct} type="button"
+                onClick={() => setForm(f => ({ ...f, contractType: ct }))}
+                className={[
+                  'px-3 py-2.5 rounded-lg border text-xs font-medium text-left transition',
+                  form.contractType === ct
+                    ? 'bg-indigo-600 text-white border-indigo-600'
+                    : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50',
+                ].join(' ')}>
+                <p className="font-semibold">{ct}</p>
+                <p className={`text-[10px] leading-snug mt-0.5 ${form.contractType === ct ? 'text-indigo-200' : 'text-gray-400'}`}>
+                  {ct === 'VERSEMENT' ? 'Driver pays company' : 'Company pays driver salary'}
+                </p>
+              </button>
+            ))}
+          </div>
           <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">Daily rate (RWF)</label>
-              <input type="number" value={form.dailyRate} onChange={set('dailyRate')}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-brand-500" />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">Weekly rate (RWF)</label>
-              <input type="number" value={form.weeklyRate} onChange={set('weeklyRate')}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-brand-500" />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">Payment type</label>
-              <select value={form.paymentType} onChange={set('paymentType')}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-brand-500">
-                <option value="DAILY">Daily</option>
-                <option value="WEEKLY">Weekly</option>
-                <option value="MONTHLY">Monthly</option>
-              </select>
-            </div>
+            {form.contractType === 'VERSEMENT' ? (
+              <>
+                <div>
+                  <label className="block text-xs font-medium text-gray-600 mb-1">Daily rate (RWF)</label>
+                  <input type="number" value={form.dailyRate} onChange={set('dailyRate')}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-600 mb-1">Versement frequency</label>
+                  <select value={form.versementFrequency} onChange={set('versementFrequency')}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-brand-500">
+                    <option value="DAILY">Daily</option>
+                    <option value="WEEKLY">Weekly</option>
+                    <option value="MONTHLY">Monthly</option>
+                  </select>
+                </div>
+              </>
+            ) : (
+              <>
+                <div>
+                  <label className="block text-xs font-medium text-gray-600 mb-1">Monthly salary (RWF)</label>
+                  <input type="number" value={form.salaryAmount} onChange={set('salaryAmount')}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-600 mb-1">Pay day (day of month)</label>
+                  <input type="number" min="1" max="31" value={form.salaryPayDay} onChange={set('salaryPayDay')}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+                </div>
+              </>
+            )}
             <div>
               <label className="block text-xs font-medium text-gray-600 mb-1">Payment deadline (time)</label>
               <input type="time" value={form.paymentDeadline} onChange={set('paymentDeadline')}

@@ -18,6 +18,7 @@ import { prisma } from '../config/database';
 import { generateAiText, generateAiJson, AiMode } from './aiProvider.service';
 import { correctQuery, normalizeMixedLanguage } from './spellCorrection.service';
 import { addTurn, buildConversationSummary, resolveFollowUp } from './conversationMemory.service';
+import { getKnowledge, toPrompt } from '../knowledge/knowledge.service';
 
 export type AiLanguage = 'en' | 'fr' | 'rw' | 'sw' | 'ar';
 
@@ -63,9 +64,10 @@ export function detectAiLanguage(text: string, requested?: string): AiLanguage {
   const norm = String(requested || '').toLowerCase();
   if (['en','fr','rw','sw','ar'].includes(norm)) return norm as AiLanguage;
   if (/[\u0600-\u06FF]/.test(text)) return 'ar';
-  if (/\b(muraho|erekana|umushoferi|imyishyur|imodoka|amafaranga|abashoferi|imyenda|ngahe|dufite|zingahe|ziri|izihe)\b/i.test(text)) return 'rw';
-  if (/\b(habari|onyesha|dereva|malipo|gharama|gari|magari|madereva|mangapi|lori|yanafanya|nionyeshe|nipatane)\b/i.test(text)) return 'sw';
-  if (/\b(bonjour|affiche|dépenses?|chauffeurs?|véhicules?|paiements?|combien|notre|nos|avons)\b/i.test(text)) return 'fr';
+  // Extended Kinyarwanda detection — covers conversational + fleet terms
+  if (/\b(muraho|mwaramutse|amakuru|erekana|umushoferi|imyishyur|imodoka|amafaranga|abashoferi|imyenda|ngahe|dufite|zingahe|ziri|izihe|ya ryari|ryari|yego|oya|murakoze|mbwira|witwa|uri inde|uri nde|ukora iki|ngaho|bishyuye|tariki|kwishyura|ongeramo|lisansi|mazutu|inkomoko|isanwa|ibyangombwa|sosiyete|amasezerano|versement|nshobora|nkeneye|ndaniwe|nitwa|ndi|nzitwa|bawe|wawe|yawe|zanyu|zacu|yacu|bacu|bose|bane|bane|zose|zone)\b/i.test(text)) return 'rw';
+  if (/\b(habari|onyesha|dereva|malipo|gharama|gari|magari|madereva|mangapi|lori|yanafanya|nionyeshe|nipatane|leo|jana|wiki|mwaka|kampuni|wafanyakazi|madeni|matengenezo|leseni)\b/i.test(text)) return 'sw';
+  if (/\b(bonjour|affiche|dépenses?|chauffeurs?|véhicules?|paiements?|combien|notre|nos|avons|aujourd|hier|semaine|année|entreprise|conducteurs?)\b/i.test(text)) return 'fr';
   return 'en';
 }
 
@@ -425,6 +427,10 @@ export async function processAiCommand(prompt: string, reqUser: any, requestedLa
   const ctx    = (route !== 'GENERAL_AI') ? await buildContext(orgId, role, userId) : { role, timestamp: new Date().toISOString() };
   const ctxStr = JSON.stringify(ctx);
 
+  // 8b. Build knowledge enrichment (terms + company knowledge items)
+  const knowledge = await getKnowledge(resolved, orgId);
+  const knowledgeSection = toPrompt(knowledge);
+
   // 9. Build system prompt based on route
   const historySection = conversationHistory ? `\n\n--- RECENT CONVERSATION ---\n${conversationHistory}` : '';
 
@@ -435,6 +441,7 @@ export async function processAiCommand(prompt: string, reqUser: any, requestedLa
       `Never invent numbers, locations, names or events. Respond in ${langName}.`,
       `Preserve vehicle plates, amounts and IDs exactly. Be concise and specific.`,
       `If data is not in context, say clearly it is unavailable.`,
+      knowledgeSection ? `\n${knowledgeSection}` : '',
     ].join(' ');
   } else if (route === 'BUSINESS_AI') {
     system = [
@@ -443,6 +450,7 @@ export async function processAiCommand(prompt: string, reqUser: any, requestedLa
       `Distinguish facts (from database) from estimates (your calculations) from forecasts (assumptions).`,
       `For financial calculations, show formulas. For forecasts, state assumptions clearly.`,
       `Respond in ${langName}. Be thorough but clear.`,
+      knowledgeSection ? `\n${knowledgeSection}` : '',
     ].join(' ');
   } else {
     // GENERAL_AI — no DB context needed, just answer the question
@@ -452,6 +460,7 @@ export async function processAiCommand(prompt: string, reqUser: any, requestedLa
       `You understand business, mathematics, writing, strategy, technology and general knowledge.`,
       `Respond in ${langName}. Be helpful, accurate and honest.`,
       `If asked about the user's specific fleet data, explain that you need them to ask a fleet-specific question.`,
+      knowledgeSection ? `\n${knowledgeSection}` : '',
     ].join(' ');
   }
 

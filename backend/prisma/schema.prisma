@@ -2033,3 +2033,52 @@ model AiKnowledgeItem {
   @@index([organizationId, category, status])
   @@map("ai_knowledge_items")
 }
+
+// =============================================================================
+//  ARTIC KNOWLEDGE MODULE — Multilingual terms and reference passages
+//  Imported from glossary + reference docs; never queried in real-time per message
+//  (uses full-text search, results injected into AI prompt context)
+// =============================================================================
+
+model KnowledgeBatch {
+  id        String    @id @default(cuid())
+  source    String
+  license   String
+  active    Boolean   @default(false)
+  createdAt DateTime  @default(now())
+  terms     KnowledgeTerm[]
+  passages  KnowledgePassage[]
+
+  @@map("knowledge_batches")
+}
+
+model KnowledgeTerm {
+  id         String         @id @default(cuid())
+  batchId    String
+  batch      KnowledgeBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  language   String
+  word       String
+  normalized String
+  concept    String?
+  definition String?
+  verified   Boolean        @default(false)
+
+  @@index([normalized])
+  @@index([batchId])
+  @@map("knowledge_terms")
+}
+
+model KnowledgePassage {
+  id             String         @id @default(cuid())
+  batchId        String
+  batch          KnowledgeBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  organizationId String?
+  language       String
+  title          String
+  content        String
+  search         String
+
+  @@index([organizationId])
+  @@index([batchId])
+  @@map("knowledge_passages")
+}

@@ -1,0 +1,40 @@
+// Append these models to backend/prisma/schema.prisma
+
+model KnowledgeBatch {
+  id        String    @id @default(cuid())
+  source    String
+  license   String
+  active    Boolean   @default(false) // nothing is used until you activate it
+  createdAt DateTime  @default(now())
+  terms     Term[]
+  passages  Passage[]
+}
+
+model Term {
+  id         String         @id @default(cuid())
+  batchId    String
+  batch      KnowledgeBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  language   String
+  word       String
+  normalized String
+  concept    String? // shared key across languages, e.g. "fuel"
+  definition String?
+  verified   Boolean        @default(false)
+
+  @@index([normalized])
+  @@index([batchId])
+}
+
+model Passage {
+  id             String         @id @default(cuid())
+  batchId        String
+  batch          KnowledgeBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  organizationId String? // null = public to all companies
+  language       String
+  title          String
+  content        String
+  search         String
+
+  @@index([organizationId])
+  @@index([batchId])
+}

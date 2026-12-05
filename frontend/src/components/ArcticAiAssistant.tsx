@@ -9,6 +9,7 @@
  * - Categorized file attachment picker (like ChatGPT)
  * - No technical messages (Ollama, API keys, engine names) shown to users
  * - Feedback system (👍 👎 ⚠️)
+ * - Draggable: grab the header to move the panel anywhere on screen
  */
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
@@ -16,8 +17,8 @@ import { apiClient } from '@/lib/api';
 import { useAuthStore } from '@/store/authStore';
 import {
   MessageCircle, X, Send, Paperclip, Bot, User, Loader2,
-  CheckCircle, AlertCircle, Settings, Image, FileText,
-  FileSpreadsheet, File, ChevronDown,
+  CheckCircle, AlertCircle, Image, FileText,
+  FileSpreadsheet, File, ChevronDown, GripHorizontal,
 } from 'lucide-react';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -154,6 +155,41 @@ export default function ArcticAiAssistant() {
   const inputRef  = useRef<HTMLTextAreaElement>(null);
   const modeMenuRef = useRef<HTMLDivElement>(null);
   const filePickerRef = useRef<HTMLDivElement>(null);
+
+  // ── Drag state ─────────────────────────────────────────────────────────────
+  const [pos, setPos] = useState<{ x: number; y: number } | null>(null); // null = use default bottom-right
+  const dragRef  = useRef<{ startX: number; startY: number; origX: number; origY: number } | null>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  const onDragStart = useCallback((e: React.MouseEvent) => {
+    if (!panelRef.current) return;
+    const rect = panelRef.current.getBoundingClientRect();
+    dragRef.current = { startX: e.clientX, startY: e.clientY, origX: rect.left, origY: rect.top };
+    e.preventDefault();
+  }, []);
+
+  useEffect(() => {
+    const onMove = (e: MouseEvent) => {
+      if (!dragRef.current) return;
+      const dx = e.clientX - dragRef.current.startX;
+      const dy = e.clientY - dragRef.current.startY;
+      const newX = dragRef.current.origX + dx;
+      const newY = dragRef.current.origY + dy;
+      // Clamp to viewport
+      const panel = panelRef.current;
+      if (!panel) return;
+      const maxX = window.innerWidth - panel.offsetWidth;
+      const maxY = window.innerHeight - panel.offsetHeight;
+      setPos({ x: Math.max(0, Math.min(newX, maxX)), y: Math.max(0, Math.min(newY, maxY)) });
+    };
+    const onUp = () => { dragRef.current = null; };
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', onUp);
+    return () => {
+      document.removeEventListener('mousemove', onMove);
+      document.removeEventListener('mouseup', onUp);
+    };
+  }, []);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -315,17 +351,27 @@ export default function ArcticAiAssistant() {
       {/* ── Chat panel ─────────────────────────────────────────────────────── */}
       {open && (
         <div
-          className="fixed bottom-24 right-6 z-50 w-[380px] max-w-[calc(100vw-1.5rem)] bg-white dark:bg-gray-900 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 flex flex-col overflow-hidden"
-          style={{ height: '560px' }}
+          ref={panelRef}
+          className="fixed z-50 w-[380px] max-w-[calc(100vw-1.5rem)] bg-white dark:bg-gray-900 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 flex flex-col overflow-hidden"
+          style={pos
+            ? { left: pos.x, top: pos.y, height: '560px' }
+            : { bottom: '6rem', right: '1.5rem', height: '560px' }
+          }
         >
           {/* ── Header ───────────────────────────────────────────────────── */}
-          <div className="flex items-center justify-between px-4 py-3 bg-gradient-to-r from-indigo-600 to-purple-700 text-white shrink-0">
+          <div
+            className="flex items-center justify-between px-4 py-3 bg-gradient-to-r from-indigo-600 to-purple-700 text-white shrink-0 cursor-grab active:cursor-grabbing select-none"
+            onMouseDown={onDragStart}
+          >
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center">
                 <Bot size={18} />
               </div>
               <div>
-                <p className="font-semibold text-sm leading-none">ARTIC AI</p>
+                <div className="flex items-center gap-1.5">
+                  <p className="font-semibold text-sm leading-none">ARTIC AI</p>
+                  <GripHorizontal size={12} className="text-indigo-300 opacity-60" />
+                </div>
                 <p className="text-[10px] text-indigo-200 mt-0.5">Your fleet & business assistant</p>
               </div>
             </div>
