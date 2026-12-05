@@ -5,11 +5,46 @@
 > **Local:** http://localhost:3000 (frontend) · http://localhost:4000 (backend API)  
 > **Production:** https://articvms.ddnsgeek.com  
 > **All passwords:** `Admin1234!`  
-> **Latest commit:** e95935e (December 2026)
+> **Latest commit:** b7cfb47
 
 ---
 
-## 1. System Architecture
+## ▶️ HOW TO RUN LOCALLY
+
+### Prerequisites
+- Node.js 18+
+- PostgreSQL running (`fleet_management` database, user `artic_user`, pass `Artic$2026`)
+- Redis (optional — system works without it)
+
+### Terminal 1 — Backend (port 4000)
+```powershell
+cd "d:\Projectts 2026\SANO IRENE\New folder (2)\backend"
+node_modules\.bin\tsx src/index.ts
+```
+
+### Terminal 2 — Frontend (port 3000)
+```powershell
+cd "d:\Projectts 2026\SANO IRENE\New folder (2)\frontend"
+node_modules\.bin\next dev --port 3000
+```
+
+### Open in browser
+- **App:** http://localhost:3000
+- **API:** http://localhost:4000
+- **API health:** http://localhost:4000/api/v1/health
+
+### Quick login test accounts
+| Role | Email | Phone | Password |
+|------|-------|-------|----------|
+| SUPER_ADMIN | admin@artic.io | 0787585826 | Admin1234! |
+| ADMIN | byiringirofabrice6@gmail.com | 0797585826 | Admin1234! |
+| FLEET_MANAGER | — | 0788000001 | Admin1234! |
+| FINANCE_MANAGER | — | 0788000002 | Admin1234! |
+| DRIVER | — | 0788000006 | Admin1234! |
+
+> All 27 test users use password `Admin1234!`. Full list in `users.md`.
+
+---
 
 ```
 Frontend (Next.js 14, TypeScript, Tailwind)
@@ -38,7 +73,7 @@ cd frontend && node_modules\.bin\next dev --port 3000
 
 ---
 
-## 2. The 13 Roles
+## 1. System Architecture
 
 ### SUPER_ADMIN — Platform only
 - **Lives at:** `/platform`
@@ -663,4 +698,4 @@ This is idempotent — safe to run multiple times.
 
 ---
 
-*ARTIC VMS · Last updated: December 2026 · Commit: 084ab49*
+*ARTIC VMS · Last updated: December 2026 · Commit: b7cfb47*

@@ -1,10 +1,10 @@
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { platformApi, supportApi, auditApi } from '@/lib/api';
 import { apiClient } from '@/lib/api';
 import { useAuthStore } from '@/store/authStore';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { formatDate } from '@/lib/utils';
 import { cn } from '@/lib/utils';
 import {
@@ -50,9 +50,21 @@ const CONTACT_ICONS: Record<string, React.ReactNode> = {
 export default function PlatformPage() {
   const { user }  = useAuthStore();
   const router    = useRouter();
+  const searchParams = useSearchParams();
   const qc        = useQueryClient();
 
-  const [tab, setTab]           = useState<PlatformTab>('companies');
+  const [tab, setTab] = useState<PlatformTab>(() => {
+    const t = searchParams?.get('tab') as PlatformTab | null;
+    return (t && ['companies','pending','features','tickets','contacts','plans','audit','health'].includes(t)) ? t : 'companies';
+  });
+
+  // Sync tab with URL ?tab= param when navigating from sidebar
+  useEffect(() => {
+    const t = searchParams?.get('tab') as PlatformTab | null;
+    if (t && ['companies','pending','features','tickets','contacts','plans','audit','health'].includes(t)) {
+      setTab(t);
+    }
+  }, [searchParams]);
   const [search, setSearch]     = useState('');
   const [selected, setSelected] = useState<any>(null);
   const [showSubModal, setShowSubModal] = useState(false);
