@@ -16,24 +16,19 @@ const pageVariants = {
 };
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated, user, setAuth, accessToken, refreshToken } = useAuthStore();
+  const { isAuthenticated, user, setAuth, accessToken, refreshToken, activeRole } = useAuthStore();
   const router   = useRouter();
   const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   // ── Refresh user from server on every app load ─────────────────────────────
-  // This keeps org.status fresh so PENDING/REJECTED redirects work correctly
-  // even when the status was changed by an admin while the user had a cached session.
   useEffect(() => {
     if (!isAuthenticated || !accessToken) return;
     authApi.me().then((fresh) => {
       if (fresh && accessToken && refreshToken) {
         setAuth(fresh, accessToken, refreshToken);
       }
-    }).catch(() => {
-      // /me failed (token expired) — the 401 interceptor in api.ts handles refresh
-    });
-    // Only run once on mount — not on every pathname change
+    }).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -44,29 +39,30 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     }
     if (!user) return;
 
-    const role = user.role as AppRole;
-    const status = user.organization?.status;
+    const orgStatus = user.organization?.status;
 
-    if (status === 'PENDING' && pathname !== '/pending-approval') {
+    if (orgStatus === 'PENDING' && pathname !== '/pending-approval') {
       router.replace('/pending-approval');
       return;
     }
-
-    if (status === 'REJECTED' && pathname !== '/rejected') {
+    if (orgStatus === 'REJECTED' && pathname !== '/rejected') {
       router.replace('/rejected');
       return;
     }
 
-    if (status === 'ACTIVE' && !canAccess(role, pathname)) {
-      const home = ROLE_HOME[role] ?? '/dashboard';
+    // Use activeRole (may differ from user.role when multi-role user switched)
+    const effectiveRole = (activeRole ?? user.role) as AppRole;
+
+    if (orgStatus === 'ACTIVE' && !canAccess(effectiveRole, pathname)) {
+      const home = ROLE_HOME[effectiveRole] ?? '/dashboard';
       router.replace(home);
     }
-  }, [isAuthenticated, user, pathname, router]);
+  }, [isAuthenticated, user, pathname, router, activeRole]);
 
-  // Don't render until auth confirmed
   if (!isAuthenticated || !user) return null;
 
-  if (!canAccess(user.role as AppRole, pathname)) return null;
+  const effectiveRole = (activeRole ?? user.role) as AppRole;
+  if (!canAccess(effectiveRole, pathname)) return null;
 
   return (
     <div className="flex h-screen overflow-hidden bg-[radial-gradient(circle_at_top_left,_rgba(14,165,233,0.08),_transparent_20%),linear-gradient(180deg,_#f8fafc_0%,_#eef3fb_100%)]">

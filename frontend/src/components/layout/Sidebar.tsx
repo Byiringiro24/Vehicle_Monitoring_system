@@ -13,57 +13,85 @@ import {
   Headphones, Navigation, Hammer, ShieldCheck,
   CalendarDays, Users2, UsersRound, CheckSquare, Car, FolderOpen,
   Bike, ShoppingBag, Tag, Eye, ArrowLeftRight, Layers,
+  Building2, CreditCard, AlertTriangle, Settings2,
 } from 'lucide-react';
 
 const ICONS: Record<string, React.ElementType> = {
   LayoutDashboard, Truck, Bell, Map, Users, Settings,
   BarChart3, MapPin, UserCheck, User, DollarSign, Activity, Wrench, Globe,
   FileText, Headphones, Navigation, Hammer, ShieldCheck, CalendarDays,
-  Users2, UsersRound, CheckSquare, Car, FolderOpen, Bike, ShoppingBag, Tag, Eye, Layers,
+  Users2, UsersRound, CheckSquare, Car, FolderOpen, Bike, ShoppingBag,
+  Tag, Eye, Layers, Building2, CreditCard, AlertTriangle, Settings2,
 };
 
-// ── Sidebar nav categories ────────────────────────────────────────────────────
+// ── Sidebar nav categories — ordered to match the spec ───────────────────────
 const NAV_GROUPS: { label: string; icon: React.ElementType; paths: string[] }[] = [
+  // Platform (SA only)
+  {
+    label: 'Platform',
+    icon:  Globe,
+    paths: ['/platform', '/platform?tab=companies', '/platform?tab=plans',
+            '/platform?tab=features', '/platform?tab=audit',
+            '/platform/users', '/platform/support'],
+  },
+  // Personal portals (DRIVER / VIEWER)
+  {
+    label: 'My Portal',
+    icon:  User,
+    paths: ['/rider', '/owner', '/customer', '/seller'],
+  },
+  // Overview
   {
     label: 'Overview',
     icon:  LayoutDashboard,
-    paths: ['/dashboard', '/platform', '/platform/support'],
+    paths: ['/dashboard'],
   },
+  // Vehicle Fleet
   {
     label: 'Vehicle Fleet',
     icon:  Truck,
-    paths: ['/vehicles', '/my-fleet', '/vehicle-report', '/vehicle-report/payments', '/vehicle-report/daily-report', '/vehicle-report/garage', '/vehicle-report/fines', '/vehicle-report/reports', '/vehicle-report/contract', '/map', '/telemetry', '/geofences', '/alerts'],
+    paths: ['/vehicles', '/my-fleet', '/map', '/telemetry', '/geofences', '/alerts'],
   },
+  // Vehicle Report (moto/e-bike)
+  {
+    label: 'Vehicle Report',
+    icon:  Bike,
+    paths: ['/vehicle-report', '/vehicle-report/payments', '/vehicle-report/daily-report',
+            '/vehicle-report/garage', '/vehicle-report/fines',
+            '/vehicle-report/reports', '/vehicle-report/contract'],
+  },
+  // Operations
   {
     label: 'Operations',
     icon:  Navigation,
     paths: ['/drivers', '/dispatch', '/maintenance', '/workshop', '/compliance'],
   },
+  // Finance
   {
     label: 'Finance',
     icon:  DollarSign,
-    paths: ['/finance', '/agreements', '/customers', '/rentals', '/sales', '/payouts', '/approvals', '/reports'],
+    paths: ['/finance', '/agreements', '/customers', '/rentals', '/sales',
+            '/payouts', '/approvals', '/reports', '/invoices'],
   },
+  // HR & Documents
   {
     label: 'HR & Docs',
     icon:  UsersRound,
     paths: ['/staff', '/documents'],
   },
+  // Administration
   {
     label: 'Administration',
     icon:  Settings,
     paths: ['/users', '/settings'],
   },
+  // Audit
   {
     label: 'Audit',
     icon:  Eye,
     paths: ['/audit-view'],
   },
-  {
-    label: 'My Portals',
-    icon:  User,
-    paths: ['/owner', '/customer', '/rider', '/seller', '/provider'],
-  },
+  // Support (all roles)
   {
     label: 'Support',
     icon:  Headphones,
@@ -71,21 +99,23 @@ const NAV_GROUPS: { label: string; icon: React.ElementType; paths: string[] }[] 
   },
 ];
 
-// Which groups are open by default (by label)
-const DEFAULT_OPEN = new Set(['Overview', 'Vehicle Fleet', 'Operations', 'Finance']);
+// Groups open by default (by label)
+const DEFAULT_OPEN = new Set(['Overview', 'Vehicle Fleet', 'Operations', 'Finance',
+  'Vehicle Report', 'My Portal', 'Platform']);
 
 interface SidebarProps { onClose?: () => void; }
 
 export function Sidebar({ onClose }: SidebarProps) {
   const pathname  = usePathname();
   const { user, activeRole } = useAuthStore();
+
+  // Always use activeRole — this updates when user switches roles in TopBar
   const role = ((activeRole ?? user?.role ?? 'VIEWER')) as AppRole;
 
-  // Build ONLY the items this role is allowed to see
+  // Build nav items for the ACTIVE role only
   const roleItems = getNavItems(role);
-  const allowed   = new Set(roleItems.map(i => i.href));
-  // Build lookup from href → item (from role-specific list only)
-  const itemMap   = Object.fromEntries(roleItems.map(i => [i.href, i]));
+  const allowed   = new Set(roleItems.map(i => i.href + i.label));
+  const itemMap   = Object.fromEntries(roleItems.map(i => [i.href + i.label, i]));
 
   // Which groups are expanded — stored in localStorage
   const [openGroups, setOpenGroups] = useState<Set<string>>(() => {
@@ -106,6 +136,7 @@ export function Sidebar({ onClose }: SidebarProps) {
         return next;
       });
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 
   function toggleGroup(label: string) {
@@ -116,8 +147,6 @@ export function Sidebar({ onClose }: SidebarProps) {
       return next;
     });
   }
-
-  // Build a map href→item for fast lookup — already set above as itemMap
 
   return (
     <aside className="w-64 bg-[radial-gradient(circle_at_top_left,_rgba(37,99,235,0.28),_transparent_24%),linear-gradient(180deg,_#0b1220_0%,_#101b35_100%)] text-white flex flex-col shrink-0 shadow-[0_20px_60px_rgba(15,23,42,0.35)] h-full">
@@ -138,7 +167,7 @@ export function Sidebar({ onClose }: SidebarProps) {
         )}
       </div>
 
-      {/* ── Role badge (compact) ───────────────────────────────────────── */}
+      {/* ── Role badge ──────────────────────────────────────────────────── */}
       <div className="px-3 pt-3 pb-1 shrink-0">
         <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-white/5 border border-white/8">
           <div className="w-2 h-2 rounded-full bg-green-400 shrink-0 animate-pulse" />
@@ -150,18 +179,28 @@ export function Sidebar({ onClose }: SidebarProps) {
       {/* ── Navigation groups ──────────────────────────────────────────── */}
       <nav className="flex-1 overflow-y-auto py-2 space-y-0.5 px-2">
         {NAV_GROUPS.map(group => {
-          // Items that belong to this group and are visible TO THIS ROLE ONLY
+          // Build items that belong to this group AND are visible to the active role.
+          // Use a Set to prevent duplicates when multiple items share an href.
+          const seenHrefs = new Set<string>();
           const groupItems = group.paths
-            .map(p => itemMap[p])
-            .filter(Boolean)
-            .filter(item => allowed.has(item.href)); // strict: only items this role can use
+            .flatMap(p => {
+              // Match by base path (strip query string for comparison)
+              const basePath = p.split('?')[0];
+              return roleItems.filter(item => item.href === p || item.href.split('?')[0] === basePath);
+            })
+            .filter(item => {
+              const key = item.href + item.label;
+              if (!allowed.has(key)) return false;
+              if (seenHrefs.has(item.href)) return false;
+              seenHrefs.add(item.href);
+              return true;
+            });
 
           if (!groupItems.length) return null;
 
           const isOpen = openGroups.has(group.label);
           const GroupIcon = group.icon;
 
-          // Check if any item in this group is active
           const hasActive = groupItems.some(item =>
             pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href + '/'))
           );
@@ -185,16 +224,18 @@ export function Sidebar({ onClose }: SidebarProps) {
                 />
               </button>
 
-              {/* Items — animated collapse */}
+              {/* Items */}
               {isOpen && (
                 <div className="ml-2 mt-0.5 space-y-0.5">
                   {groupItems.map(item => {
                     const Icon   = ICONS[item.icon] ?? FileText;
-                    const active = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href + '/'));
+                    const active = pathname === item.href ||
+                      (item.href !== '/dashboard' && item.href !== '/owner' && item.href !== '/rider' &&
+                       pathname.startsWith(item.href + '/'));
 
                     return (
                       <Link
-                        key={item.href}
+                        key={item.href + item.label}
                         href={item.href}
                         onClick={onClose}
                         title={item.label}
