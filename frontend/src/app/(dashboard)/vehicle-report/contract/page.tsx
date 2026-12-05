@@ -557,10 +557,10 @@ function CustomerContractPlaceholder({ lang, orgName }: { lang: Lang; orgName: s
             : 'Customer vehicle rental and service agreements are managed in the Contracts section. Navigate to Contracts in the main menu to view and manage customer agreements.'}
         </p>
       </div>
-      <a href="/contracts"
+      <a href="/agreements"
         className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-xl transition">
         <FileText size={14}/>
-        {lang === 'rw' ? 'Jya ku Amasezerano' : 'Go to Contracts'}
+        {lang === 'rw' ? 'Jya ku Amasezerano' : 'Go to Agreements'}
       </a>
     </div>
   );

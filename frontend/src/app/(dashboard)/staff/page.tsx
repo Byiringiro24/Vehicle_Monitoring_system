@@ -35,6 +35,16 @@ export default function StaffPage() {
     enabled: tab === 'attendance',
   });
 
+  // Users map for attendance name resolution
+  const { data: usersData } = useQuery({
+    queryKey: ['staff-users'],
+    queryFn: () => apiClient.get('/users?limit=200').then(r => r.data?.data ?? r.data ?? []),
+    enabled: tab === 'attendance',
+  });
+  const usersMap = Object.fromEntries(
+    (Array.isArray(usersData) ? usersData : []).map((u: any) => [u.id, u])
+  );
+
   const qc = useQueryClient();
   const checkInMutation = useMutation({
     mutationFn: (userId: string) => attendanceApi.checkIn({ userId, status: 'PRESENT' }),
@@ -219,7 +229,13 @@ export default function StaffPage() {
                   {(attendance as any[]).map((a: any) => (
                     <tr key={a.id} className="hover:bg-gray-50">
                       <td className="px-4 py-2.5 text-sm font-medium text-gray-900">
-                        {a.userId?.slice(0, 8)}
+                        {(() => {
+                          const u = usersMap[a.userId];
+                          if (u) return `${u.firstName} ${u.lastName}`;
+                          if (a.user) return `${a.user.firstName} ${a.user.lastName}`;
+                          if (a.firstName) return `${a.firstName} ${a.lastName ?? ''}`;
+                          return `Staff #${a.userId?.slice(0, 6) ?? '—'}`;
+                        })()}
                       </td>
                       <td className="px-4 py-2.5 text-xs text-gray-500">{formatDate(a.date)}</td>
                       <td className="px-4 py-2.5 text-xs text-gray-600">
