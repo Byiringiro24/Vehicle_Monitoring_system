@@ -1,10 +1,11 @@
 # ARTIC VMS — Complete System Reference
 ## ARTIC Vehicle Monitoring System · Full Technical & User Guide
 
+> **Repo:** https://github.com/Byiringiro24/Vehicle_Monitoring_system  
 > **Local:** http://localhost:3000 (frontend) · http://localhost:4000 (backend API)  
 > **Production:** https://articvms.ddnsgeek.com  
 > **All passwords:** `Admin1234!`  
-> **Version:** December 2026
+> **Latest commit:** e95935e (December 2026)
 
 ---
 
