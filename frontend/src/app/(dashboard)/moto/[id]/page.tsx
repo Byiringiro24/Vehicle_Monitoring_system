@@ -316,7 +316,7 @@ export default function MotoDriverDetailPage() {
           <h1 className="text-2xl font-bold text-gray-900 truncate">{d.firstName} {d.lastName}</h1>
           <div className="flex items-center gap-2 mt-1 flex-wrap">
             {d.plateNumber && (
-              <span className="text-xs font-mono font-bold bg-gray-100 px-2 py-0.5 rounded">{d.plateNumber}</span>
+              <span className="text-xs font-mono font-bold bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-2 py-0.5 rounded">{d.plateNumber}</span>
             )}
             <span className={cn('text-xs px-2 py-0.5 rounded-full font-medium',
               d.status === 'ACTIVE' ? 'bg-green-100 text-green-700' :

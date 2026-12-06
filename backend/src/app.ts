@@ -39,6 +39,7 @@ import notificationRoutes  from './routes/notification.routes';
 import attendanceRoutes    from './routes/attendance.routes';
 import remittanceRoutes    from './routes/remittance.routes';
 import motoRoutes          from './routes/moto.routes';
+import reportExportRoutes  from './routes/reportExport.routes';
 
 import emailVerificationRoutes from './routes/emailVerification.routes';
 import deviceRoutes       from './routes/device.routes';
@@ -113,6 +114,7 @@ const companyRoutes = [
   [`${api}/trips`,         tripRoutes],
   [`${api}/owner`,         ownerRoutes],
   [`${api}/payouts`,       payoutRoutes],
+  [`${api}/export`,        reportExportRoutes],
 ];
 
 for (const [path, router] of companyRoutes) {

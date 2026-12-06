@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motoApi } from '@/lib/api';
@@ -149,7 +149,7 @@ export default function MotoPage() {
                     <td className="px-4 py-3 text-xs text-gray-600">{d.phone}</td>
                     <td className="px-4 py-3">
                       {d.plateNumber ? (
-                        <span className="text-xs font-mono font-bold bg-gray-100 px-2 py-1 rounded">{d.plateNumber}</span>
+                        <span className="text-xs font-mono font-bold bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-2 py-1 rounded">{d.plateNumber}</span>
                       ) : (
                         <span className="text-xs text-gray-300">Unassigned</span>
                       )}
@@ -192,7 +192,7 @@ export default function MotoPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold">Assign bike to {assignModal.firstName}</h2>
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Assign bike to {assignModal.firstName}</h2>
               <button onClick={() => setAssignModal(null)}><X size={18} className="text-gray-400" /></button>
             </div>
             {assignModal.plateNumber && (
@@ -207,13 +207,13 @@ export default function MotoPage() {
                 <label className="block text-sm font-medium text-gray-700 mb-1">Plate number *</label>
                 <input value={newPlate} onChange={e => setNewPlate(e.target.value.toUpperCase())}
                   placeholder="e.g. RAC 456 B"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-brand-500 font-mono" />
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-800 outline-none focus:ring-2 focus:ring-brand-500 font-mono placeholder:text-gray-400" />
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Bike model (optional)</label>
                 <input value={newBikeModel} onChange={e => setNewBikeModel(e.target.value)}
                   placeholder="e.g. TVS iQube Electric"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-800 outline-none focus:ring-2 focus:ring-brand-500 placeholder:text-gray-400 dark:placeholder:text-gray-500" />
               </div>
             </div>
             <div className="flex gap-3 mt-5">
@@ -253,9 +253,9 @@ function AddDriverModal({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto">
+      <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-5">
-          <h2 className="text-lg font-semibold">Add Motorcycle Driver</h2>
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Add Motorcycle Driver</h2>
           <button onClick={onClose}><X size={18} className="text-gray-400" /></button>
         </div>
         <div className="space-y-3">
@@ -269,42 +269,42 @@ function AddDriverModal({ onClose }: { onClose: () => void }) {
               { label: 'License number', key: 'licenseNumber', placeholder: 'DL-XXXXXX' },
             ].map(({ label, key, placeholder }) => (
               <div key={key}>
-                <label className="block text-xs font-medium text-gray-600 mb-1">{label}</label>
+                <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">{label}</label>
                 <input value={(form as any)[key]} onChange={e => setForm(f => ({ ...f, [key]: e.target.value }))}
                   placeholder={placeholder}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-800 outline-none focus:ring-2 focus:ring-brand-500 placeholder:text-gray-400 dark:placeholder:text-gray-500" />
               </div>
             ))}
           </div>
           <div>
-            <label className="block text-xs font-medium text-gray-600 mb-1">Address / where they live</label>
+            <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Address / where they live</label>
             <input value={form.address} onChange={e => setForm(f => ({ ...f, address: e.target.value }))}
               placeholder="Kigali, Nyarugenge..."
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-800 outline-none focus:ring-2 focus:ring-brand-500 placeholder:text-gray-400 dark:placeholder:text-gray-500" />
           </div>
           {/* Referrals — required by contract */}
           <div className="pt-3 border-t border-gray-100">
-            <p className="text-xs font-semibold text-gray-600 mb-2">Referrals (required by contract)</p>
+            <p className="text-xs font-semibold text-gray-600 dark:text-gray-400 mb-2">Referrals (required by contract)</p>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs text-gray-500 mb-1">Referral 1 name</label>
+                <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">Referral 1 name</label>
                 <input value={form.referral1Name} onChange={e => setForm(f => ({ ...f, referral1Name: e.target.value }))}
-                  placeholder="Name" className="w-full px-2 py-1.5 border border-gray-300 rounded-lg text-xs outline-none focus:ring-2 focus:ring-brand-500" />
+                  placeholder="Name" className="w-full px-2 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg text-xs text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-800 outline-none focus:ring-2 focus:ring-brand-500" />
               </div>
               <div>
-                <label className="block text-xs text-gray-500 mb-1">Referral 1 phone</label>
+                <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">Referral 1 phone</label>
                 <input value={form.referral1Phone} onChange={e => setForm(f => ({ ...f, referral1Phone: e.target.value }))}
-                  placeholder="Phone" className="w-full px-2 py-1.5 border border-gray-300 rounded-lg text-xs outline-none focus:ring-2 focus:ring-brand-500" />
+                  placeholder="Phone" className="w-full px-2 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg text-xs text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-800 outline-none focus:ring-2 focus:ring-brand-500" />
               </div>
               <div>
-                <label className="block text-xs text-gray-500 mb-1">Referral 2 name</label>
+                <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">Referral 2 name</label>
                 <input value={form.referral2Name} onChange={e => setForm(f => ({ ...f, referral2Name: e.target.value }))}
-                  placeholder="Name" className="w-full px-2 py-1.5 border border-gray-300 rounded-lg text-xs outline-none focus:ring-2 focus:ring-brand-500" />
+                  placeholder="Name" className="w-full px-2 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg text-xs text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-800 outline-none focus:ring-2 focus:ring-brand-500" />
               </div>
               <div>
-                <label className="block text-xs text-gray-500 mb-1">Referral 2 phone</label>
+                <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">Referral 2 phone</label>
                 <input value={form.referral2Phone} onChange={e => setForm(f => ({ ...f, referral2Phone: e.target.value }))}
-                  placeholder="Phone" className="w-full px-2 py-1.5 border border-gray-300 rounded-lg text-xs outline-none focus:ring-2 focus:ring-brand-500" />
+                  placeholder="Phone" className="w-full px-2 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg text-xs text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-800 outline-none focus:ring-2 focus:ring-brand-500" />
               </div>
             </div>
           </div>
@@ -334,27 +334,27 @@ function AddDriverModal({ onClose }: { onClose: () => void }) {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Plate number (optional)</label>
+                <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Plate number (optional)</label>
                 <input value={form.plateNumber} onChange={e => setForm(f => ({ ...f, plateNumber: e.target.value.toUpperCase() }))}
-                  placeholder="RAC 456 B" className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-brand-500 font-mono" />
+                  placeholder="RAC 456 B" className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-800 outline-none focus:ring-2 focus:ring-brand-500 font-mono placeholder:text-gray-400" />
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Bike model</label>
+                <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Bike model</label>
                 <input value={form.bikeModel} onChange={e => setForm(f => ({ ...f, bikeModel: e.target.value }))}
-                  placeholder="TVS iQube" className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+                  placeholder="TVS iQube" className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-800 outline-none focus:ring-2 focus:ring-brand-500 placeholder:text-gray-400 dark:placeholder:text-gray-500" />
               </div>
 
               {form.contractType === 'VERSEMENT' ? (
                 <>
                   <div>
-                    <label className="block text-xs font-medium text-gray-600 mb-1">Daily rate (RWF)</label>
+                    <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Daily rate (RWF)</label>
                     <input type="number" value={form.dailyRate} onChange={e => setForm(f => ({ ...f, dailyRate: e.target.value }))}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-800 outline-none focus:ring-2 focus:ring-brand-500 placeholder:text-gray-400 dark:placeholder:text-gray-500" />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-gray-600 mb-1">Versement frequency</label>
+                    <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Versement frequency</label>
                     <select value={form.versementFrequency} onChange={e => setForm(f => ({ ...f, versementFrequency: e.target.value }))}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-brand-500">
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-800 outline-none focus:ring-2 focus:ring-brand-500 placeholder:text-gray-400 dark:placeholder:text-gray-500">
                       {['DAILY','WEEKLY','MONTHLY'].map(t => <option key={t} value={t}>{t}</option>)}
                     </select>
                   </div>
@@ -362,16 +362,16 @@ function AddDriverModal({ onClose }: { onClose: () => void }) {
               ) : (
                 <>
                   <div>
-                    <label className="block text-xs font-medium text-gray-600 mb-1">Monthly salary (RWF)</label>
+                    <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Monthly salary (RWF)</label>
                     <input type="number" value={form.salaryAmount} onChange={e => setForm(f => ({ ...f, salaryAmount: e.target.value }))}
                       placeholder="150000"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-800 outline-none focus:ring-2 focus:ring-brand-500 placeholder:text-gray-400 dark:placeholder:text-gray-500" />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-gray-600 mb-1">Pay day (day of month)</label>
+                    <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Pay day (day of month)</label>
                     <input type="number" min="1" max="31" value={form.salaryPayDay} onChange={e => setForm(f => ({ ...f, salaryPayDay: e.target.value }))}
                       placeholder="25"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-800 outline-none focus:ring-2 focus:ring-brand-500 placeholder:text-gray-400 dark:placeholder:text-gray-500" />
                   </div>
                 </>
               )}

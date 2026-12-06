@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motoApi } from '@/lib/api';
@@ -129,7 +129,7 @@ export default function MotoPaymentsPage() {
                   <div className="flex items-center gap-2 flex-wrap">
                     <p className="text-sm font-semibold text-gray-900">{d.firstName} {d.lastName}</p>
                     {d.plateNumber && (
-                      <span className="text-[10px] font-mono font-bold bg-gray-100 px-1.5 py-0.5 rounded">{d.plateNumber}</span>
+                      <span className="text-[10px] font-mono font-bold bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-1.5 py-0.5 rounded">{d.plateNumber}</span>
                     )}
                     <span className={cn('text-[10px] px-2 py-0.5 rounded-full font-semibold border',
                       d.todayStatus === 'PAID'         ? 'bg-green-100 text-green-700 border-green-200' :

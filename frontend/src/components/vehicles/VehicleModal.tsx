@@ -96,7 +96,7 @@ const DRIVE_TYPES     = ['FWD','RWD','AWD','4WD'];
 function Field({ label, error, children, span2 = false }: { label: string; error?: string; children: React.ReactNode; span2?: boolean }) {
   return (
     <div className={cn(span2 && 'col-span-2')}>
-      <label className="block text-xs font-medium text-gray-600 mb-1">{label}</label>
+      <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">{label}</label>
       {children}
       {error && <p className="text-red-500 text-xs mt-1">{error}</p>}
     </div>
@@ -106,13 +106,13 @@ function Field({ label, error, children, span2 = false }: { label: string; error
 function Input({ reg, type = 'text', placeholder }: { reg: any; type?: string; placeholder?: string }) {
   return (
     <input {...reg} type={type} placeholder={placeholder}
-      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-brand-500 outline-none" />
+      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-800 focus:ring-2 focus:ring-brand-500 outline-none placeholder:text-gray-400 dark:placeholder:text-gray-500" />
   );
 }
 
 function Select({ reg, opts }: { reg: any; opts: string[] | { value: string; label: string }[] }) {
   return (
-    <select {...reg} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-brand-500 outline-none">
+    <select {...reg} className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-800 focus:ring-2 focus:ring-brand-500 outline-none">
       <option value="">— Select —</option>
       {opts.map((o) => typeof o === 'string'
         ? <option key={o} value={o}>{o.replace(/_/g, ' ')}</option>
@@ -194,25 +194,25 @@ export function VehicleModal({ vehicle, onClose }: { vehicle?: any; onClose: () 
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[92vh] flex flex-col">
+      <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[92vh] flex flex-col">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b shrink-0">
-          <h2 className="text-lg font-semibold text-gray-900">{isEdit ? 'Edit Vehicle' : 'Add New Vehicle'}</h2>
-          <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg transition"><X size={18} /></button>
+        <div className="flex items-center justify-between px-6 py-4 border-b dark:border-gray-700 shrink-0">
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">{isEdit ? 'Edit Vehicle' : 'Add New Vehicle'}</h2>
+          <button onClick={onClose} className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition"><X size={18} /></button>
         </div>
 
         {/* Step tabs */}
-        <div className="flex border-b shrink-0 overflow-x-auto">
+        <div className="flex border-b dark:border-gray-700 shrink-0 overflow-x-auto">
           {STEPS.map((s, i) => (
             <button key={s.id} onClick={() => setStep(s.id)}
               className={cn(
                 'flex items-center gap-1.5 px-4 py-2.5 text-xs font-medium whitespace-nowrap border-b-2 transition',
                 step === s.id
-                  ? 'border-brand-600 text-brand-700 bg-brand-50'
-                  : 'border-transparent text-gray-500 hover:text-gray-700'
+                  ? 'border-brand-600 text-brand-700 dark:text-brand-400 bg-brand-50 dark:bg-brand-950/30'
+                  : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
               )}>
               {s.icon} {s.label}
-              {i < STEPS.length - 1 && <ChevronRight size={12} className="ml-1 text-gray-300" />}
+              {i < STEPS.length - 1 && <ChevronRight size={12} className="ml-1 text-gray-300 dark:text-gray-600" />}
             </button>
           ))}
         </div>
@@ -232,7 +232,7 @@ export function VehicleModal({ vehicle, onClose }: { vehicle?: any; onClose: () 
             {/* ── BASIC INFO ───────────────────────────────────────────── */}
             {step === 'basic' && (
               <div className="grid grid-cols-2 gap-4">
-                <div className="col-span-2 bg-brand-50 border border-brand-200 rounded-xl px-4 py-2.5 text-xs text-brand-700">
+                <div className="col-span-2 bg-brand-50 dark:bg-brand-950/30 border border-brand-200 dark:border-brand-800 rounded-xl px-4 py-2.5 text-xs text-brand-700 dark:text-brand-300">
                   Only <strong>Vehicle Name</strong> and <strong>Plate Number</strong> are required. All other fields are optional and can be filled in later.
                 </div>
                 <Field label="Vehicle Name *" error={errors.name?.message}>
@@ -441,7 +441,7 @@ export function VehicleModal({ vehicle, onClose }: { vehicle?: any; onClose: () 
           </div>
 
           {/* Footer */}
-          <div className="flex items-center justify-between px-6 py-4 border-t bg-gray-50 shrink-0 rounded-b-2xl">
+          <div className="flex items-center justify-between px-6 py-4 border-t dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50 shrink-0 rounded-b-2xl">
             <button type="button" onClick={() => !isFirst && setStep(STEPS[currentStepIdx - 1].id)}
               disabled={isFirst}
               className="px-4 py-2 border border-gray-300 rounded-lg text-sm hover:bg-gray-100 transition disabled:opacity-40">

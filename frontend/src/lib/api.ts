@@ -447,3 +447,17 @@ export const motoApi = {
 
 
 // ─── Vehicle Fleet Report (Boda-boda / E-moto / any vehicle) ─────────────────
+
+// ─── Professional Export API ──────────────────────────────────────────────────
+export const exportApi = {
+  dailyCollection:      (date: string) =>
+    apiClient.get('/export/daily-collection', { params: { date }, responseType: 'blob' }),
+  vehicleProfitability: (from: string, to: string) =>
+    apiClient.get('/export/vehicle-profitability', { params: { from, to }, responseType: 'blob' }),
+  incomeStatement:      (from: string, to: string) =>
+    apiClient.get('/export/income-statement', { params: { from, to }, responseType: 'blob' }),
+  driverContract:       (driverId: string) =>
+    apiClient.get(`/export/contract/${driverId}`, { responseType: 'blob' }),
+  investorAgreement:    (data: object) =>
+    apiClient.post('/export/investor-agreement', data, { responseType: 'blob' }),
+};
