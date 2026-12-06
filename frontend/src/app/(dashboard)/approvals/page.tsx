@@ -1,14 +1,14 @@
 'use client';
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { supportApi, platformApi, requisitionApi, financialApi } from '@/lib/api';
+import { supportApi, platformApi, requisitionApi, financialApi, motoApi } from '@/lib/api';
 import { useAuthStore } from '@/store/authStore';
 import { formatDate } from '@/lib/utils';
 import { cn } from '@/lib/utils';
 import toast from 'react-hot-toast';
-import { CheckSquare, Clock, CheckCircle2, XCircle, Building2, X, AlertTriangle, WalletCards, DollarSign } from 'lucide-react';
+import { CheckSquare, Clock, CheckCircle2, XCircle, Building2, X, AlertTriangle, WalletCards, DollarSign, FileText, ShieldCheck, Bike } from 'lucide-react';
 
-type TabId = 'pending-orgs' | 'finance-approvals' | 'tickets';
+type TabId = 'pending-orgs' | 'finance-approvals' | 'tickets' | 'contracts';
 
 export default function ApprovalsPage() {
   const { user } = useAuthStore();
@@ -18,7 +18,7 @@ export default function ApprovalsPage() {
   const [rejectReqId, setRejectReqId] = useState<string | null>(null);
   const [rejectReqReason, setRejectReqReason] = useState('');
   const isFinanceApprover = rawRoles.includes('FINANCE_MANAGER') || rawRoles.includes('SUPER_ADMIN') || rawRoles.includes('ADMIN');
-  const [tab, setTab] = useState<TabId>(isFinanceApprover ? 'finance-approvals' : 'pending-orgs');
+  const [tab, setTab] = useState<TabId>(canManageRegistrations ? 'contracts' : 'finance-approvals');
   const [rejectModal, setRejectModal] = useState<any>(null);
   const [rejectReason, setRejectReason] = useState('');
 
@@ -61,6 +61,28 @@ export default function ApprovalsPage() {
   });
 
   const [selectedPlan, setSelectedPlan] = useState('');
+
+  // Pending moto driver contracts (PENDING_APPROVAL status)
+  const { data: pendingContractsData } = useQuery({
+    queryKey: ['pending-moto-contracts'],
+    queryFn: () => motoApi.pendingContracts(),
+    enabled: canManageRegistrations,
+  });
+  const pendingContracts: any[] = Array.isArray(pendingContractsData)
+    ? pendingContractsData
+    : (pendingContractsData as any)?.data ?? [];
+
+  const contractApproveMutation = useMutation({
+    mutationFn: (driverId: string) => motoApi.approveContract(driverId),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['pending-moto-contracts'] }); toast.success('Contract approved ✓'); },
+    onError: (e: any) => toast.error(e.response?.data?.error ?? 'Failed'),
+  });
+
+  const contractRejectMutation = useMutation({
+    mutationFn: ({ driverId, reason }: { driverId: string; reason: string }) => motoApi.rejectContract(driverId, reason),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['pending-moto-contracts'] }); setRejectReqId(null); setRejectReqReason(''); toast.success('Contract rejected'); },
+    onError: (e: any) => toast.error(e.response?.data?.error ?? 'Failed'),
+  });
 
   const approveMutation = useMutation({
     mutationFn: ({ id, planId }: { id: string; planId?: string }) => supportApi.approveOrg(id, planId),
@@ -145,6 +167,18 @@ export default function ApprovalsPage() {
       {/* Tabs */}
       <div className="flex gap-1 bg-gray-100 p-1 rounded-lg w-fit flex-wrap">
         {canManageRegistrations && (
+          <button onClick={() => setTab('contracts')}
+            className={cn('flex items-center gap-1.5 px-4 py-2 rounded-md text-sm font-medium transition relative',
+              tab === 'contracts' ? 'bg-white shadow text-gray-900' : 'text-gray-500 hover:text-gray-700')}>
+            <Bike size={14} /> Driver Contracts
+            {pendingContracts.length > 0 && (
+              <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] bg-amber-500 text-white text-[10px] rounded-full flex items-center justify-center px-1 font-bold">
+                {pendingContracts.length}
+              </span>
+            )}
+          </button>
+        )}
+        {canManageRegistrations && (
           <button onClick={() => setTab('pending-orgs')}
             className={cn('flex items-center gap-1.5 px-4 py-2 rounded-md text-sm font-medium transition relative',
               tab === 'pending-orgs' ? 'bg-white shadow text-gray-900' : 'text-gray-500 hover:text-gray-700')}>
@@ -181,6 +215,89 @@ export default function ApprovalsPage() {
           </button>
         )}
       </div>
+
+      {/* Driver Contracts — pending approval */}
+      {tab === 'contracts' && (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="font-semibold text-gray-800">Driver Contracts Pending Approval</h2>
+            <span className="text-xs text-gray-400">{pendingContracts.length} pending</span>
+          </div>
+          {pendingContracts.length === 0 ? (
+            <div className="bg-white rounded-xl border border-gray-200 p-12 text-center">
+              <ShieldCheck size={36} className="text-green-300 mx-auto mb-3" />
+              <p className="font-semibold text-gray-600">No contracts pending approval</p>
+              <p className="text-sm text-gray-400 mt-1">
+                All driver contracts are approved or not yet submitted.
+                Fleet Managers submit contracts from Vehicle Report → Contracts → [driver] → Submit for Approval.
+              </p>
+            </div>
+          ) : pendingContracts.map((driver: any) => (
+            <div key={driver.id} className="bg-white rounded-xl border border-amber-200 shadow-sm p-5">
+              <div className="flex items-start justify-between gap-4 flex-wrap">
+                <div className="space-y-1 flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <p className="font-semibold text-gray-900">{driver.firstName} {driver.lastName}</p>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">PENDING APPROVAL</span>
+                    <span className={cn('text-[10px] font-bold px-2 py-0.5 rounded-full',
+                      (driver.contractType ?? 'VERSEMENT') === 'VERSEMENT' ? 'bg-indigo-100 text-indigo-700' : 'bg-green-100 text-green-700')}>
+                      {driver.contractType ?? 'VERSEMENT'}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-1 text-xs text-gray-600 mt-2">
+                    <div><span className="text-gray-400">Phone: </span>{driver.phone}</div>
+                    <div><span className="text-gray-400">ID: </span>{driver.nationalId ?? '—'}</div>
+                    <div><span className="text-gray-400">Plate: </span>{driver.plateNumber ?? '—'}</div>
+                    <div><span className="text-gray-400">Rate: </span>
+                      {(driver.contractType ?? 'VERSEMENT') === 'VERSEMENT'
+                        ? `RWF ${(driver.dailyRate ?? 0).toLocaleString()}/day`
+                        : `RWF ${(driver.salaryAmount ?? 0).toLocaleString()}/month salary`}
+                    </div>
+                    {driver.referral1Name && <div><span className="text-gray-400">Witness 1: </span>{driver.referral1Name} ({driver.referral1Phone})</div>}
+                    {driver.referral2Name && <div><span className="text-gray-400">Witness 2: </span>{driver.referral2Name} ({driver.referral2Phone})</div>}
+                  </div>
+                  {driver.contractNotes && (
+                    <p className="text-xs text-amber-700 mt-1 bg-amber-50 px-2 py-1 rounded">Notes: {driver.contractNotes}</p>
+                  )}
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <a href={`/vehicle-report/contract/${driver.id}`} target="_blank" rel="noreferrer"
+                    className="flex items-center gap-1.5 px-3 py-1.5 border border-gray-300 hover:bg-gray-50 text-gray-700 text-sm font-medium rounded-xl transition">
+                    <FileText size={13} /> View
+                  </a>
+                  {rejectReqId === driver.id ? (
+                    <div className="flex items-center gap-2">
+                      <input value={rejectReqReason} onChange={e => setRejectReqReason(e.target.value)}
+                        placeholder="Reason (optional)"
+                        className="px-2 py-1 border border-red-300 rounded-lg text-xs outline-none focus:ring-2 focus:ring-red-300 w-40" />
+                      <button onClick={() => contractRejectMutation.mutate({ driverId: driver.id, reason: rejectReqReason })}
+                        disabled={contractRejectMutation.isPending}
+                        className="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white text-xs font-medium rounded-xl transition disabled:opacity-60">
+                        Confirm Reject
+                      </button>
+                      <button onClick={() => { setRejectReqId(null); setRejectReqReason(''); }}
+                        className="px-2 py-1 border border-gray-300 text-gray-500 text-xs rounded-xl">Cancel</button>
+                    </div>
+                  ) : (
+                    <>
+                      <button onClick={() => setRejectReqId(driver.id)}
+                        className="flex items-center gap-1.5 px-3 py-1.5 border border-red-300 hover:bg-red-50 text-red-600 text-sm font-medium rounded-xl transition">
+                        <XCircle size={13} /> Reject
+                      </button>
+                      <button
+                        onClick={() => contractApproveMutation.mutate(driver.id)}
+                        disabled={contractApproveMutation.isPending}
+                        className="flex items-center gap-1.5 px-4 py-1.5 bg-green-600 hover:bg-green-700 text-white text-sm font-medium rounded-xl transition disabled:opacity-60">
+                        <ShieldCheck size={13} /> Approve
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Pending orgs */}
       {tab === 'pending-orgs' && (

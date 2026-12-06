@@ -166,21 +166,38 @@ export default function MotoPaymentsPage() {
                     </button>
                   </div>
                 ) : paying === d.id ? (
-                  <div className="flex items-center gap-2 shrink-0">
-                    <input type="number" value={payAmount} onChange={e => setPayAmount(e.target.value)}
-                      placeholder={String(d.dailyRate)}
-                      autoFocus
-                      className="w-20 px-2 py-1 border border-gray-300 rounded-lg text-xs outline-none focus:ring-2 focus:ring-brand-500 tabular" />
-                    <button
-                      onClick={() => recordPayment.mutate({
-                        driverId: d.id, date: today, paidAmount: parseFloat(payAmount || '0'), notes: payNotes,
-                      })}
-                      disabled={recordPayment.isPending}
-                      className="flex items-center gap-1 px-2 py-1 bg-green-600 text-white text-xs rounded-lg hover:bg-green-700 transition disabled:opacity-60">
-                      {recordPayment.isPending ? <Loader2 size={11} className="animate-spin" /> : <Save size={11} />}
-                    </button>
-                    <button onClick={() => { setPaying(null); setPayAmount(''); }}
-                      className="px-1.5 py-1 border border-gray-300 text-gray-500 text-xs rounded-lg hover:bg-gray-50">✕</button>
+                  <div className="flex flex-col gap-1.5 shrink-0 bg-gray-50 border border-gray-200 rounded-xl p-2.5 min-w-[220px]">
+                    <div className="flex items-center gap-1.5">
+                      <input type="number" value={payAmount} onChange={e => setPayAmount(e.target.value)}
+                        placeholder={`Total (${d.dailyRate})`}
+                        autoFocus
+                        className="w-24 px-2 py-1.5 border border-gray-300 rounded-lg text-xs outline-none focus:ring-2 focus:ring-brand-500 tabular font-semibold" />
+                      <input type="number" value={payPhone} onChange={e => setPayPhone(e.target.value)}
+                        placeholder="📱 Phone"
+                        className="w-20 px-2 py-1.5 border border-blue-200 rounded-lg text-xs outline-none focus:ring-2 focus:ring-blue-400 tabular" />
+                      <input type="number" value={payCash} onChange={e => setPayCash(e.target.value)}
+                        placeholder="💵 Cash"
+                        className="w-20 px-2 py-1.5 border border-green-200 rounded-lg text-xs outline-none focus:ring-2 focus:ring-green-400 tabular" />
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <input value={payNotes} onChange={e => setPayNotes(e.target.value)}
+                        placeholder="Notes (optional)"
+                        className="flex-1 px-2 py-1 border border-gray-200 rounded-lg text-xs outline-none" />
+                      <button
+                        onClick={() => recordPayment.mutate({
+                          driverId: d.id, date: today,
+                          paidAmount:    parseFloat(payAmount || '0'),
+                          paidViaPhone:  parseFloat(payPhone || '0') || undefined,
+                          paidViaCash:   parseFloat(payCash || '0') || undefined,
+                          notes: payNotes || undefined,
+                        })}
+                        disabled={recordPayment.isPending || !payAmount}
+                        className="flex items-center gap-1 px-2.5 py-1.5 bg-green-600 text-white text-xs rounded-lg hover:bg-green-700 transition disabled:opacity-60 shrink-0">
+                        {recordPayment.isPending ? <Loader2 size={11} className="animate-spin" /> : <Save size={11} />} Save
+                      </button>
+                      <button onClick={() => { setPaying(null); setPayAmount(''); setPayPhone(''); setPayCash(''); setPayNotes(''); }}
+                        className="px-1.5 py-1.5 border border-gray-300 text-gray-500 text-xs rounded-lg hover:bg-gray-50 shrink-0">✕</button>
+                    </div>
                   </div>
                 ) : (
                   <button onClick={() => { setPaying(d.id); setPayAmount(String(d.dailyRate)); }}
