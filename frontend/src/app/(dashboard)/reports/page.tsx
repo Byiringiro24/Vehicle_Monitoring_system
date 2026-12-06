@@ -759,9 +759,44 @@ export default function ReportsPage() {
           <h1 className="text-2xl font-bold text-gray-900">Reports</h1>
           <p className="text-gray-500 text-sm">Fleet analytics, driver performance, financial statements</p>
         </div>
-        {showExcelBtn && (
-          <ExcelBtn onClick={exportCurrentTab} label={`Export ${TABS.find(t => t.id === tab)?.label ?? ''} Excel`} />
-        )}
+        <div className="flex gap-2 flex-wrap">
+          {showExcelBtn && (
+            <ExcelBtn onClick={exportCurrentTab} label={`Export ${TABS.find(t => t.id === tab)?.label ?? ''}`} />
+          )}
+          {/* Professional FABU report from backend */}
+          <button
+            onClick={async () => {
+              try {
+                const { exportApi } = await import('@/lib/api');
+                const r = await exportApi.vehicleProfitability(from, to);
+                const url = URL.createObjectURL(r.data);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `ARTIC-VPR-${from}-${to}.xlsx`;
+                a.click();
+                URL.revokeObjectURL(url);
+              } catch { alert('Export failed'); }
+            }}
+            className="flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl transition shadow-sm">
+            <FileSpreadsheet size={14} /> FABU Report
+          </button>
+          <button
+            onClick={async () => {
+              try {
+                const { exportApi } = await import('@/lib/api');
+                const r = await exportApi.incomeStatement(from, to);
+                const url = URL.createObjectURL(r.data);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `income-statement-${to}.csv`;
+                a.click();
+                URL.revokeObjectURL(url);
+              } catch { alert('Export failed'); }
+            }}
+            className="flex items-center gap-1.5 px-4 py-2 border border-gray-300 hover:bg-gray-50 text-gray-700 text-sm font-medium rounded-xl transition shadow-sm">
+            <Download size={14} /> P&L CSV
+          </button>
+        </div>
       </div>
 
       {/* Tab bar */}

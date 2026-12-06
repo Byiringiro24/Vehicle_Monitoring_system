@@ -115,21 +115,21 @@ export default function AutoearnDailyReportPage() {
             <input type="date" value={date} onChange={e => setDate(e.target.value)}
               className="text-sm outline-none text-gray-700" />
           </div>
-          <button onClick={exportExcel} disabled={isLoading}
-            className="flex items-center gap-1.5 px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-sm font-medium rounded-xl transition disabled:opacity-50">
-            <Download size={14} /> Excel (basic)
-          </button>
           <button
             onClick={async () => {
               try {
                 const r = await exportApi.dailyCollection(date);
                 const url = URL.createObjectURL(r.data);
-                const a = document.createElement('a'); a.href = url; a.download = `AUTOEARN-${date}.xlsx`; a.click(); URL.revokeObjectURL(url);
-              } catch { alert('Export failed'); }
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `AUTOEARN-${date}.xlsx`;
+                a.click();
+                URL.revokeObjectURL(url);
+              } catch { alert('Export failed — check console'); }
             }}
             disabled={isLoading}
-            className="flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-xl transition disabled:opacity-50">
-            <Download size={14} /> Professional Excel
+            className="flex items-center gap-1.5 px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-sm font-medium rounded-xl transition disabled:opacity-50">
+            <Download size={14} /> Excel
           </button>
           <button onClick={print} disabled={isLoading}
             className="flex items-center gap-1.5 px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium rounded-xl transition disabled:opacity-50">

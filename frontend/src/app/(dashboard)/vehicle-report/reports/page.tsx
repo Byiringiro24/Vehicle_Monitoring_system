@@ -1,7 +1,7 @@
 'use client';
 import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { motoApi } from '@/lib/api';
+import { motoApi, exportApi } from '@/lib/api';
 import { formatDate } from '@/lib/utils';
 import { cn } from '@/lib/utils';
 import { BarChart3, Download, FileSpreadsheet, DollarSign, AlertTriangle, Wrench } from 'lucide-react';
@@ -169,7 +169,20 @@ export default function MotoReportsPage() {
             className="flex items-center gap-1.5 px-4 py-2 border border-gray-300 hover:bg-gray-50 text-gray-700 text-sm font-medium rounded-xl transition shadow-sm disabled:opacity-50">
             <Download size={14} /> CSV
           </button>
-          <button onClick={exportExcel} disabled={!report}
+          <button
+            onClick={async () => {
+              try {
+                // Use date range from current filter state (from/to)
+                const r = await exportApi.vehicleProfitability(from, to);
+                const url = URL.createObjectURL(r.data);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `FABU-${from}-to-${to}.xlsx`;
+                a.click();
+                URL.revokeObjectURL(url);
+              } catch { alert('Export failed'); }
+            }}
+            disabled={!report}
             className="flex items-center gap-1.5 px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-sm font-medium rounded-xl transition shadow-sm disabled:opacity-50">
             <FileSpreadsheet size={14} /> Excel (.xlsx)
           </button>

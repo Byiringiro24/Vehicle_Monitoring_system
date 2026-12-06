@@ -963,6 +963,8 @@ function PayoutsTab() {
 // â”€â”€â”€ Main Finance Page â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export default function FinancePage() {
   const [tab, setTab] = useState<FinTab>('dashboard');
+  const today = new Date().toISOString().slice(0,10);
+  const monthStart = new Date(new Date().setDate(1)).toISOString().slice(0,10);
   const TABS = [
     { id: 'dashboard'     as FinTab, label: 'Dashboard',     icon: <DollarSign size={14} /> },
     { id: 'contracts'     as FinTab, label: 'Contracts',     icon: <FileText size={14} /> },
@@ -975,9 +977,46 @@ export default function FinancePage() {
   ];
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">Finance</h1>
-        <p className="text-gray-500 text-sm">Vehicle Asset &amp; Financial Management</p>
+      <div className="flex items-center justify-between flex-wrap gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">Finance</h1>
+          <p className="text-gray-500 text-sm">Vehicle Asset &amp; Financial Management</p>
+        </div>
+        {/* Professional export — available on all finance tabs */}
+        <div className="flex gap-2 flex-wrap">
+          <button
+            onClick={async () => {
+              try {
+                const { exportApi } = await import('@/lib/api');
+                const r = await exportApi.vehicleProfitability(monthStart, today);
+                const url = URL.createObjectURL(r.data);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `FABU-${monthStart}-${today}.xlsx`;
+                a.click();
+                URL.revokeObjectURL(url);
+              } catch { alert('Export failed'); }
+            }}
+            className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium bg-green-600 hover:bg-green-700 text-white rounded-xl transition shadow-sm">
+            <BarChart3 size={14} /> FABU Excel
+          </button>
+          <button
+            onClick={async () => {
+              try {
+                const { exportApi } = await import('@/lib/api');
+                const r = await exportApi.incomeStatement(monthStart, today);
+                const url = URL.createObjectURL(r.data);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `income-statement-${today}.csv`;
+                a.click();
+                URL.revokeObjectURL(url);
+              } catch { alert('Export failed'); }
+            }}
+            className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium border border-gray-300 hover:bg-gray-50 text-gray-700 rounded-xl transition shadow-sm">
+            <FileText size={14} /> P&L CSV
+          </button>
+        </div>
       </div>
       <div className="flex gap-1 bg-gray-100 p-1 rounded-xl w-fit flex-wrap">
         {TABS.map(t => (
