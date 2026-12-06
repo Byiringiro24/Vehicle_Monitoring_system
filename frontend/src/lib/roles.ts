@@ -172,6 +172,9 @@ export const NAV_ITEMS: NavItem[] = [
   // ═══════════════════════════════════════════════════════════════════════════
   // SUPPORT (available to all authenticated users)
   // ═══════════════════════════════════════════════════════════════════════════
+  { href: '/ai-documents', label: 'My AI Documents', icon: 'FileText',
+    roles: ['ADMIN','FLEET_MANAGER','FINANCE_MANAGER','HR_MANAGER','MECHANIC',
+            'COMPLIANCE_OFFICER','RENTAL_MANAGER','SALES_AGENT','AUDITOR','DRIVER','VIEWER'] },
   { href: '/support',          label: 'Support',    icon: 'Headphones' },
   { href: '/account/contexts', label: 'My Account', icon: 'User' },
 ];
@@ -234,6 +237,10 @@ export const PAGE_ROLES: Record<string, AppRole[]> = {
 
   // Audit
   '/audit-view': ['ADMIN','AUDITOR'],
+
+  // AI Documents — available to all company roles
+  '/ai-documents': ['ADMIN','FLEET_MANAGER','FINANCE_MANAGER','HR_MANAGER','MECHANIC',
+                    'COMPLIANCE_OFFICER','RENTAL_MANAGER','SALES_AGENT','AUDITOR','DRIVER','VIEWER'],
 
   // Personal portals
   '/rider':    ['DRIVER'],

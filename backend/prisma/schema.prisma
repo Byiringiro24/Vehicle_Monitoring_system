@@ -2082,3 +2082,77 @@ model KnowledgePassage {
   @@index([batchId])
   @@map("knowledge_passages")
 }
+
+// =============================================================================
+//  AI CONVERSATION HISTORY — 7-day rolling history per user
+// =============================================================================
+
+model AiConversation {
+  id             String    @id @default(uuid())
+  userId         String
+  organizationId String
+  title          String    @default("New conversation")
+  language       String    @default("en")
+  status         String    @default("ACTIVE")  // ACTIVE | ARCHIVED | EXPIRED
+  messageCount   Int       @default(0)
+  hasDocuments   Boolean   @default(false)
+  lastActivityAt DateTime  @default(now())
+  expiresAt      DateTime  // set to createdAt + 7 days, refresh on activity
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  messages   AiMessage[]
+  documents  AiGeneratedDocument[]
+
+  @@index([userId, lastActivityAt(sort: Desc)])
+  @@index([organizationId, status])
+  @@index([expiresAt])
+  @@map("ai_conversations")
+}
+
+model AiMessage {
+  id             String   @id @default(uuid())
+  conversationId String
+  conversation   AiConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           String   // 'user' | 'assistant' | 'system'
+  content        String   @db.Text
+  intent         String?
+  language       String?
+  metadata       Json?    // tool calls, attachments, etc.
+  createdAt      DateTime @default(now())
+
+  @@index([conversationId, createdAt])
+  @@map("ai_messages")
+}
+
+// =============================================================================
+//  AI GENERATED DOCUMENTS — persistent document library
+// =============================================================================
+
+model AiGeneratedDocument {
+  id             String   @id @default(uuid())
+  userId         String
+  organizationId String
+  conversationId String?
+  conversation   AiConversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  title          String
+  originalFilename String
+  format         String   // 'pdf' | 'docx' | 'xlsx' | 'csv' | 'pptx' | 'png' | 'txt' | 'zip'
+  mimeType       String
+  fileSize       Int      @default(0)
+  language       String   @default("en")
+  category       String   // 'contract' | 'report' | 'invoice' | 'statement' | 'letter' | 'other'
+  status         String   @default("READY")  // GENERATING | READY | FAILED | ARCHIVED
+  storagePath    String   // relative path in uploads/ai-docs/
+  storageKey     String?  // for cloud storage
+  templateVersion String?
+  generationPrompt String? @db.Text  // the user request that triggered generation
+  metadata       Json?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([organizationId, category])
+  @@index([conversationId])
+  @@map("ai_generated_documents")
+}

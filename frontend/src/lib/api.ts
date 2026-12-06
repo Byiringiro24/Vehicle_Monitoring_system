@@ -461,3 +461,28 @@ export const exportApi = {
   investorAgreement:    (data: object) =>
     apiClient.post('/export/investor-agreement', data, { responseType: 'blob' }),
 };
+
+// ─── AI Conversation History & Document Library ───────────────────────────────
+export const aiHistoryApi = {
+  listConversations: () =>
+    apiClient.get('/ai/conversations').then(r => r.data ?? []),
+  getMessages: (id: string) =>
+    apiClient.get(`/ai/conversations/${id}/messages`).then(r => r.data),
+  deleteConversation: (id: string) =>
+    apiClient.delete(`/ai/conversations/${id}`).then(r => r.data),
+  renameConversation: (id: string, title: string) =>
+    apiClient.patch(`/ai/conversations/${id}/title`, { title }).then(r => r.data),
+  listDocuments: () =>
+    apiClient.get('/ai/documents').then(r => r.data ?? []),
+  downloadDocument: (id: string) =>
+    apiClient.get(`/ai/documents/${id}/download`, { responseType: 'blob' }),
+  deleteDocument: (id: string) =>
+    apiClient.delete(`/ai/documents/${id}`).then(r => r.data),
+  generateDocument: (params: {
+    type: string; driverId?: string; from?: string; to?: string; date?: string;
+    language?: string; format?: string; title?: string; conversationId?: string; prompt?: string;
+    investorName?: string; investorId?: string; investorPhone?: string;
+    vehiclePlate?: string; vehicleModel?: string; agreedAmount?: number;
+    managementFeePercent?: number; startDate?: string;
+  }) => apiClient.post('/ai/generate-document', params).then(r => r.data),
+};

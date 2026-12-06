@@ -102,6 +102,7 @@ export const HREF_SECTION: Record<string, string> = {
   // Support
   '/support':          'support',
   '/account/contexts': 'support',
+  '/ai-documents':     'support',
 };
 
 /** Returns all section ids that contain at least one nav item this role can see */

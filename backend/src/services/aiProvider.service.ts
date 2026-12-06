@@ -80,6 +80,8 @@ export async function generateWithOllama({ prompt, system, formatJson = false }:
 async function generateWithAnthropic(prompt: string, system: string): Promise<string | null> {
   if (!process.env.ANTHROPIC_API_KEY) return null;
   try {
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-ignore — optional dependency; only loaded when ANTHROPIC_API_KEY is set
     const Anthropic = (await import('@anthropic-ai/sdk')).default;
     const client    = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
     const r = await client.messages.create({
@@ -931,14 +933,242 @@ export function generateGeneralFallback(prompt: string): string {
     });
   }
 
+  // ══════════════════════════════════════════════════════════════════════════
+  // ARTIC VMS SYSTEM KNOWLEDGE — the AI knows everything about the platform
+  // ══════════════════════════════════════════════════════════════════════════
+
+  // ── What is ARTIC VMS? ───────────────────────────────────────────────────
+  if (/what is artic|what.*artic vms|artic vms.*what|artic.*system|explain artic|artic.*platform|artic.*software/i.test(p)) {
+    return pick(lang, {
+      en: `**ARTIC VMS** (Vehicle Management System) is a full-stack fleet and business management platform designed for transport companies in Africa.\n\nIt manages:\n🚗 **Vehicle fleet** — tracking, GPS, maintenance, documents\n👤 **Drivers** — hiring, contracts, payments, performance\n💰 **Finances** — daily collections, expenses, investor management, P&L\n📋 **Contracts** — AMASEZERANO (driver), investor, customer agreements\n📊 **Reports** — AUTOEARN daily, FABU monthly, income statement\n🔐 **13 user roles** — from Super Admin to Driver\n🌍 **5 languages** — English, Kinyarwanda, Français, Kiswahili, Arabic\n\nARTIC VMS is built by ARTIC Labs and is currently deployed in Rwanda.`,
+      fr: `**ARTIC VMS** est une plateforme de gestion de flotte et d'entreprise conçue pour les sociétés de transport en Afrique.\n\nElle gère:\n🚗 Flotte de véhicules (suivi, GPS, maintenance)\n👤 Chauffeurs (contrats, paiements, performance)\n💰 Finances (collecte, investisseurs, P&L)\n📊 Rapports (AUTOEARN, FABU, bilan)\n🔐 13 rôles utilisateur\n🌍 5 langues`,
+      rw: `**ARTIC VMS** ni sisiteme yo gucunga amamodoka n'ubucuruzi yubatswe ku masosiyete y'ubwikorezi muri Afurika.\n\nIrimo:\n🚗 Amamodoka — gukurikirana, GPS, maintenance\n👤 Abashoferi — amasezerano, ubwishyu, imikorere\n💰 Amafaranga — ubukusanyirize, abashoramari, P&L\n📊 Raporo — AUTOEARN, FABU, raporo y'imari\n🔐 Inzego 13\n🌍 Indimi 5`,
+      sw: `**ARTIC VMS** ni mfumo wa usimamizi wa magari na biashara ulioundwa kwa makampuni ya usafiri barani Afrika.\n\nInajumuisha:\n🚗 Msururu wa magari (ufuatiliaji, GPS, matengenezo)\n👤 Madereva (mikataba, malipo, utendaji)\n💰 Fedha (ukusanyaji, wawekezaji, P&L)\n📊 Ripoti (AUTOEARN, FABU, kauli ya mapato)\n🔐 Majukumu 13 ya mtumiaji\n🌍 Lugha 5`,
+      ar: `**ARTIC VMS** هو منصة شاملة لإدارة الأسطول والأعمال مصممة لشركات النقل في أفريقيا.\n\nتشمل:\n🚗 أسطول المركبات (التتبع، GPS، الصيانة)\n👤 السائقون (العقود، المدفوعات، الأداء)\n💰 المالية (التحصيل، المستثمرون، P&L)\n📊 التقارير (AUTOEARN، FABU، قائمة الدخل)\n🔐 13 دور مستخدم\n🌍 5 لغات`,
+    });
+  }
+
+  // ── ARTIC VMS roles ──────────────────────────────────────────────────────
+  if (/roles?|user.*type|types.*user|inzego|majukumu|rôles?|أدوار|super admin|fleet manager|finance manager|hr manager|mechanic|compliance|rental manager|sales agent|auditor|platform.*support|super_admin|fleet_manager/i.test(p)) {
+    return pick(lang, {
+      en: `**ARTIC VMS has 13 user roles:**\n\n1. **Super Admin** — Platform-level access, manages all organisations\n2. **Platform Support** — Cross-org support and diagnostics\n3. **Admin** — Full access to their organisation\n4. **Fleet Manager** — Manages vehicles, drivers, assignments\n5. **Finance Manager** — Financial reports, expenses, payments\n6. **HR Manager** — Driver hiring, contracts, documents\n7. **Mechanic** — Maintenance records and service logs\n8. **Compliance Officer** — Document expiry, alerts, compliance\n9. **Rental Manager** — Rental agreements and customers\n10. **Sales Agent** — Vehicle availability and quotations\n11. **Auditor** — Read-only access to all records\n12. **Driver** — Their own vehicle, payments, and contract\n13. **Viewer** — Limited read-only access\n\nEach role sees only the pages relevant to their job.`,
+      fr: `**ARTIC VMS a 13 rôles:**\n\n1. Super Admin — accès plateforme\n2. Platform Support — diagnostic multi-org\n3. Admin — accès complet à l'organisation\n4. Fleet Manager — véhicules et chauffeurs\n5. Finance Manager — rapports financiers\n6. HR Manager — recrutement et contrats\n7. Mechanic — maintenance\n8. Compliance Officer — conformité\n9. Rental Manager — locations\n10. Sales Agent — disponibilité véhicules\n11. Auditor — lecture seule\n12. Driver — ses propres données\n13. Viewer — lecture limitée`,
+      rw: `**ARTIC VMS ifite inzego 13:**\n\n1. Super Admin — uburenganzira bwa platform\n2. Platform Support — ubufasha bw'inzego zose\n3. Admin — uburenganzira bwose muri sosiyete\n4. Fleet Manager — amamodoka n'abashoferi\n5. Finance Manager — raporo z'imari\n6. HR Manager — kwakira no gukoranya amasezerano\n7. Mechanic — maintenance\n8. Compliance Officer — inyandiko\n9. Rental Manager — gugurisho\n10. Sales Agent — amamodoka abonetse\n11. Auditor — gusoma gusa\n12. Driver — amakuru ye bwite\n13. Viewer — gusoma kugabanyijwa`,
+      sw: `**ARTIC VMS ina majukumu 13:**\n\n1. Super Admin — ufikiaji wa mfumo\n2. Platform Support — uchunguzi wa shirika zote\n3. Admin — ufikiaji kamili wa shirika\n4. Fleet Manager — magari na madereva\n5. Finance Manager — ripoti za fedha\n6. HR Manager — ajira na mikataba\n7. Mechanic — matengenezo\n8. Compliance Officer — uzingatiaji\n9. Rental Manager — upangaji\n10. Sales Agent — upatikanaji wa magari\n11. Auditor — kusoma tu\n12. Driver — data yake mwenyewe\n13. Viewer — ufikiaji mdogo`,
+      ar: `**ARTIC VMS يحتوي على 13 دوراً:**\n\n1. Super Admin — وصول على مستوى المنصة\n2. Platform Support — دعم متعدد المنظمات\n3. Admin — وصول كامل للمنظمة\n4. Fleet Manager — المركبات والسائقون\n5. Finance Manager — التقارير المالية\n6. HR Manager — التوظيف والعقود\n7. Mechanic — الصيانة\n8. Compliance Officer — الامتثال\n9. Rental Manager — التأجير\n10. Sales Agent — توفر المركبات\n11. Auditor — قراءة فقط\n12. Driver — بياناته الخاصة\n13. Viewer — وصول محدود`,
+    });
+  }
+
+  // ── AUTOEARN report ──────────────────────────────────────────────────────
+  if (/autoearn|daily.*collection.*report|collection.*daily|raporo ya buri munsi/i.test(p)) {
+    return pick(lang, {
+      en: `**AUTOEARN** is ARTIC VMS's daily collection report.\n\nIt shows, for each vehicle:\n• Driver name and motorcycle plate\n• Amount expected that day (based on contract)\n• Amount actually paid\n• Shortfall or surplus\n• Cumulative debt\n\n**Where:** Vehicle Report → Daily Collection\n**Export:** Excel or PDF\n**Use it to:** Track daily payments, spot non-payers, reconcile cash`,
+      fr: `**AUTOEARN** est le rapport de collecte quotidienne d'ARTIC VMS.\n\nIl montre par véhicule: chauffeur, montant attendu, montant payé, écart, dette cumulée.\n\n**Accès:** Rapport véhicule → Collecte quotidienne\n**Export:** Excel ou PDF`,
+      rw: `**AUTOEARN** ni raporo y'ubukusanyirize bwa buri munsi ya ARTIC VMS.\n\nIrerekana ku imodoka iyo ari yose:\n• Izina ry'umushoferi na purake\n• Amafaranga yateganijwe uyu munsi\n• Amafaranga atanzwe nyakuri\n• Ikibura cyangwa ikirenga\n• Imyenda yose\n\n**Aho iboneka:** Vehicle Report → Daily Collection`,
+      sw: `**AUTOEARN** ni ripoti ya ukusanyaji wa kila siku ya ARTIC VMS.\n\nInaonyesha kwa kila gari: jina la dereva, kiasi kilichotarajiwa, kilicholipwa, tofauti, deni lililokusanyika.\n\n**Mahali:** Ripoti ya Gari → Ukusanyaji wa Kila Siku`,
+      ar: `**AUTOEARN** هو تقرير التحصيل اليومي في ARTIC VMS.\n\nيُظهر لكل مركبة: اسم السائق، المبلغ المتوقع، المبلغ المدفوع، الفارق، الدين المتراكم.\n\n**الموقع:** تقرير المركبة ← التحصيل اليومي\n**التصدير:** Excel أو PDF`,
+    });
+  }
+
+  // ── FABU report ──────────────────────────────────────────────────────────
+  if (/\bfabu\b|vehicle.*profitab|profitab.*vehicle|monthly.*grid|grid.*monthly/i.test(p)) {
+    return pick(lang, {
+      en: `**FABU** is ARTIC VMS's vehicle profitability report — a monthly grid.\n\nIt shows, for each vehicle across the selected month:\n• Daily collection amounts (column per day)\n• Monthly total collected\n• Monthly total expected\n• Net surplus or deficit\n• All drivers who operated the vehicle\n\n**Where:** Vehicle Report → Vehicle Reports → set date range → Export Excel\n**Use it to:** Assess which vehicles are most/least profitable, compare months`,
+      fr: `**FABU** est le rapport de rentabilité mensuel par véhicule d'ARTIC VMS (grille mensuelle).\n\nIl affiche les montants journaliers, le total collecté, le total attendu et le résultat net par véhicule.\n\n**Accès:** Rapport véhicule → Rapports de véhicules → période → Excel`,
+      rw: `**FABU** ni raporo y'inyungu z'imodoka ku kwezi muri ARTIC VMS.\n\nIrerekana inkomoko ya buri munsi, ingano yose yakiririwe, iy'inkomoko iteganijwe, n'inyungu/igabanyiko ku imodoka iyo ari yose.\n\n**Aho iboneka:** Vehicle Report → Vehicle Reports → gena igihe → Excel`,
+      sw: `**FABU** ni ripoti ya faida ya magari kwa mwezi ya ARTIC VMS.\n\nInaonyesha malipo ya kila siku, jumla iliyokusanywa, inayotarajiwa, na faida/hasara kwa kila gari.\n\n**Mahali:** Ripoti ya Gari → Ripoti za Gari → weka kipindi → Excel`,
+      ar: `**FABU** هو تقرير ربحية المركبات الشهرية في ARTIC VMS.\n\nيُظهر التحصيل اليومي، الإجمالي المحصَّل، المتوقع، والنتيجة الصافية لكل مركبة.\n\n**الموقع:** تقرير المركبة ← تقارير المركبات ← تحديد الفترة ← Excel`,
+    });
+  }
+
+  // ── AMASEZERANO contract ─────────────────────────────────────────────────
+  if (/amasezerano|driver.*contract|contract.*driver|moto.*contract|amasezerano.*mushoferi|ubwishyu.*bwa.*versement|salary.*contract/i.test(p)) {
+    return pick(lang, {
+      en: `**AMASEZERANO** is the driver contract in ARTIC VMS (the word means "agreement" in Kinyarwanda).\n\nTwo contract types:\n1. **VERSEMENT** — Driver makes daily/weekly/monthly fixed payments to the vehicle owner. Rate is set per vehicle.\n2. **SALARY** — Driver is employed and receives a monthly salary. Good for RURA-licensed public buses.\n\n**Where to generate:**\n• Driver profile → Generate Contract button\n• AI Documents → Generate Driver Contract\n• Ask me: "generate contract for [driver name]"\n\nThe contract is a branded Word (.docx) document with ARTIC VMS branding and organisation logo.`,
+      fr: `**AMASEZERANO** est le contrat chauffeur d'ARTIC VMS (signifie "accord" en kinyarwanda).\n\nDeux types:\n1. **VERSEMENT** — Le chauffeur verse un montant fixe (journalier/hebdomadaire/mensuel)\n2. **SALAIRE** — Le chauffeur est salarié\n\n**Génération:** Profil chauffeur → Générer contrat, ou demandez-moi de le générer.`,
+      rw: `**AMASEZERANO** ni amasezerano y'umushoferi muri ARTIC VMS.\n\nUbwoko bubiri:\n1. **VERSEMENT** — Umushoferi atanga amafaranga ateganijwe buri munsi/icyumweru/ukwezi\n2. **SALARY** — Umushoferi ahabwa umushahara\n\n**Aho yakozwa:** Umwirondoro w'umushoferi → Kora amasezerano, cyangwa unbwire ko uyakora.`,
+      sw: `**AMASEZERANO** ni mkataba wa dereva katika ARTIC VMS (neno la Kinyarwanda linalomaanisha "makubaliano").\n\nAina mbili:\n1. **VERSEMENT** — Dereva analipa kiasi kisichobadilika (kila siku/wiki/mwezi)\n2. **SALARY** — Dereva anapata mshahara\n\n**Uzalishaji:** Wasifu wa dereva → Zalisha mkataba, au niambie nifanye.`,
+      ar: `**AMASEZERANO** هو عقد السائق في ARTIC VMS (تعني "اتفاقية" بالكينيارواندا).\n\nنوعان:\n1. **VERSEMENT** — السائق يدفع مبلغاً ثابتاً (يومي/أسبوعي/شهري)\n2. **SALARY** — السائق موظف يتقاضى راتباً\n\n**الإنشاء:** ملف السائق ← إنشاء عقد، أو اطلب مني إنشاءه.`,
+    });
+  }
+
+  // ── Investor agreement ───────────────────────────────────────────────────
+  if (/investor.*agreement|agreement.*investor|abashoramari|investisseur|mwekezaji|مستثمر/i.test(p)) {
+    return pick(lang, {
+      en: `**Investor Agreement** in ARTIC VMS covers vehicle owners who provide motorcycles/vehicles and share in the revenue.\n\nKey fields:\n• Investor name, ID, phone\n• Vehicle plate and model\n• Agreed collection amount (e.g. RWF 6,000/day)\n• Management fee % (e.g. 20% to the company)\n• Start date\n\n**Where:** Contracts → Investor Agreements\n**Generate via AI:** "generate investor agreement for [name]"\n\nThe document is a branded Word (.docx) contract.`,
+      fr: `L'**accord investisseur** dans ARTIC VMS couvre les propriétaires de véhicules qui partagent les revenus.\n\nChamps clés: nom, véhicule, montant convenu, % frais de gestion, date de début.\n\n**Accès:** Contrats → Accords investisseurs`,
+      rw: `**Amasezerano y'umushoramari** muri ARTIC VMS yibuye abatunga amamodoka babana n'inkomoko.\n\nAmakuru akenewe: izina ry'umushoramari, imodoka, ingano y'inkomoko, % ya sosiyete, itariki itangira.\n\n**Aho iboneka:** Contracts → Investor Agreements`,
+      sw: `**Makubaliano ya mwekezaji** katika ARTIC VMS yanashughulikia wamiliki wa magari wanaoshiriki mapato.\n\nSehemu muhimu: jina, gari, kiasi kilichokubaliwa, % ya ada ya usimamizi, tarehe ya kuanza.\n\n**Mahali:** Mikataba → Makubaliano ya wawekezaji`,
+      ar: `**اتفاقية المستثمر** في ARTIC VMS تغطي أصحاب المركبات الذين يشاركون في الإيرادات.\n\nالحقول الرئيسية: الاسم، المركبة، المبلغ المتفق عليه، % رسوم الإدارة، تاريخ البدء.\n\n**الموقع:** العقود ← اتفاقيات المستثمرين`,
+    });
+  }
+
+  // ── How to add a driver ──────────────────────────────────────────────────
+  if (/how.*add.*driver|add.*new.*driver|ongeramo.*mushoferi|ajouter.*chauffeur|hire.*driver|driver.*hire|recruit.*driver/i.test(p)) {
+    return pick(lang, {
+      en: `**How to add a driver in ARTIC VMS:**\n\n1. Go to **Drivers** in the sidebar\n2. Click **+ Add Driver**\n3. Fill in personal details (name, phone, national ID)\n4. Upload their license and national ID photos\n5. Set contract type: **VERSEMENT** or **SALARY**\n6. If VERSEMENT: set daily rate, collection frequency\n7. Assign a vehicle from the dropdown\n8. Save → driver appears in the list immediately\n\nAfter saving, you can generate their AMASEZERANO contract from their profile page.`,
+      fr: `**Comment ajouter un chauffeur dans ARTIC VMS:**\n\n1. Aller dans **Chauffeurs** → **+ Ajouter**\n2. Remplir les informations (nom, téléphone, ID)\n3. Télécharger permis et photos\n4. Choisir le type de contrat: VERSEMENT ou SALAIRE\n5. Assigner un véhicule\n6. Enregistrer → le chauffeur apparaît immédiatement`,
+      rw: `**Uko wongeramo umushoferi muri ARTIC VMS:**\n\n1. Genda kuri **Drivers** mu menu\n2. Kanda **+ Add Driver**\n3. Uzuza amakuru (izina, telefoni, indangamuntu)\n4. Shyiraho impushya n'amafoto\n5. Hitamo ubwoko bw'amasezerano: VERSEMENT cyangwa SALARY\n6. Kabije imodoka\n7. Bika → umushoferi aboneka mu rutonde ako kanya`,
+      sw: `**Jinsi ya kuongeza dereva katika ARTIC VMS:**\n\n1. Nenda kwenye **Madereva** katika menyu\n2. Bonyeza **+ Ongeza Dereva**\n3. Jaza maelezo (jina, simu, kitambulisho)\n4. Pakia leseni na picha\n5. Chagua aina ya mkataba: VERSEMENT au SALARY\n6. Tenga gari\n7. Hifadhi → dereva anaonekana kwenye orodha mara moja`,
+      ar: `**كيفية إضافة سائق في ARTIC VMS:**\n\n1. اذهب إلى **السائقون** في القائمة\n2. انقر **+ إضافة سائق**\n3. أدخل البيانات (الاسم، الهاتف، الهوية)\n4. ارفع الرخصة والصور\n5. اختر نوع العقد: VERSEMENT أو راتب\n6. أسند مركبة\n7. احفظ ← يظهر السائق في القائمة فوراً`,
+    });
+  }
+
+  // ── Troubleshoot GPS not showing ──────────────────────────────────────────
+  if (/gps.*not.*show|gps.*not.*work|no.*gps.*data|gps.*offline|gps.*missing|tracker.*not/i.test(p)) {
+    return pick(lang, {
+      en: `**GPS not showing data — troubleshooting steps:**\n\n1. **Check device power** — is the GPS tracker powered on and connected to 12V?\n2. **SIM card** — does the tracker have an active SIM with mobile data? Check in Devices → SIM status\n3. **Data plan** — is the SIM data plan active? Check Data Plan Tracking in ARTIC\n4. **Vehicle status** — go to Vehicles → find the vehicle → check GPS Installed toggle\n5. **Signal** — the vehicle may be in a building or underground with no satellite signal\n6. **Ping the device** — Vehicles → vehicle detail → GPS Ping button to force a data request\n7. **Check logs** — Telemetry section shows last received GPS coordinates and timestamp\n\nIf still not working, check the device is on the ARTIC approved device list and the token is configured correctly.`,
+      fr: `**GPS ne montre pas de données — dépannage:**\n\n1. Alimentation de l'appareil — allumé et branché sur 12V?\n2. Carte SIM — active avec données mobiles?\n3. Forfait data — actif dans ARTIC?\n4. Statut véhicule — GPS installé coché?\n5. Signal — le véhicule est-il dans une zone sans couverture?\n6. Pinger l'appareil — Véhicule → GPS Ping\n7. Logs — section Télémétrie pour les dernières coordonnées`,
+      rw: `**GPS ntiboneka — intambwe zo gusana:**\n\n1. Ingufu — igikoresho cya GPS gifite amashanyarazi?\n2. SIM card — ifite interanet?\n3. Gahunda ya data — ikora muri ARTIC?\n4. Imiterere y'imodoka — GPS Installed yafunguwe?\n5. Signal — imodoka iri mu karere k'interanet?\n6. Ping igikoresho — Vehicles → GPS Ping\n7. Logs — reba Telemetry ku makuru ya nyuma`,
+      sw: `**GPS haionyeshi data — hatua za utatuzi:**\n\n1. Nguvu — kifaa cha GPS kimewashwa na kuunganishwa na 12V?\n2. SIM card — ina data ya simu inayofanya kazi?\n3. Mpango wa data — hai katika ARTIC?\n4. Hali ya gari — GPS Installed imewezeshwa?\n5. Ishara — gari liko mahali pasipo na mtandao?\n6. Piga GPS — Magari → GPS Ping\n7. Kumbukumbu — sehemu ya Telemetry kwa kuratibu za hivi karibuni`,
+      ar: `**GPS لا يعرض بيانات — خطوات الاستكشاف:**\n\n1. الطاقة — هل جهاز GPS مشغّل ومتصل بـ 12V؟\n2. SIM — هل البطاقة نشطة مع بيانات؟\n3. خطة البيانات — هل هي نشطة في ARTIC؟\n4. حالة المركبة — هل GPS Installed مفعّل؟\n5. الإشارة — هل المركبة في منطقة بدون تغطية؟\n6. اختبر الجهاز — المركبات ← GPS Ping\n7. السجلات — قسم Telemetry لآخر الإحداثيات`,
+    });
+  }
+
+  // ── Explain dashboard modules ─────────────────────────────────────────────
+  if (/dashboard.*explain|explain.*dashboard|modules.*artic|pages.*artic|navigation.*artic|what.*pages|artic.*pages|artic.*modules/i.test(p)) {
+    return pick(lang, {
+      en: `**ARTIC VMS Dashboard Modules:**\n\n🏠 **Dashboard** — Overview cards: total vehicles, active drivers, today's income, alerts\n🚗 **Vehicles** — List, add, edit vehicles; GPS ping; engine lock\n👤 **Drivers** — Motorcycle drivers; contracts; payment tracking\n💰 **Finance** — Income, expenses, P&L; daily/monthly reports\n📋 **Contracts** — Driver AMASEZERANO; investor agreements\n📊 **Reports** — AUTOEARN daily; FABU monthly grid; custom export\n🛡️ **Compliance** — Document expiry alerts; insurance tracking\n📡 **Telemetry** — Live GPS map; speed; route history\n⚡ **Alerts** — System alerts; geofence violations; maintenance due\n👥 **Team** — Users and roles; invite new staff\n🤖 **AI Documents** — All AI-generated documents; download history\n⚙️ **Settings** — Organisation profile; logo; billing`,
+      fr: `**Modules ARTIC VMS:**\n\n🏠 Tableau de bord — cartes de synthèse\n🚗 Véhicules — liste, ajout, GPS\n👤 Chauffeurs — contrats, paiements\n💰 Finance — revenus, dépenses, P&L\n📋 Contrats — AMASEZERANO, investisseurs\n📊 Rapports — AUTOEARN, FABU\n📡 Télémétrie — carte GPS en direct\n⚡ Alertes — violations, maintenance\n👥 Équipe — utilisateurs et rôles`,
+      rw: `**Ibice by'ARTIC VMS:**\n\n🏠 Dashboard — incamake\n🚗 Imodoka — rutonde, ongeramo, GPS\n👤 Abashoferi — amasezerano, ubwishyu\n💰 Imari — inkomoko, ibyakoreshejwe, P&L\n📋 Amasezerano — AMASEZERANO, abashoramari\n📊 Raporo — AUTOEARN, FABU\n📡 Telemetry — ikarita ya GPS\n⚡ Amakuru — ihungabana, maintenance`,
+      sw: `**Moduli za ARTIC VMS:**\n\n🏠 Dashibodi — kadi za muhtasari\n🚗 Magari — orodha, ongeza, GPS\n👤 Madereva — mikataba, malipo\n💰 Fedha — mapato, gharama, P&L\n📋 Mikataba — AMASEZERANO, wawekezaji\n📊 Ripoti — AUTOEARN, FABU\n📡 Telemetry — ramani ya GPS\n⚡ Tahadhari — ukiukaji, matengenezo`,
+      ar: `**وحدات ARTIC VMS:**\n\n🏠 لوحة التحكم — بطاقات ملخص\n🚗 المركبات — القائمة والإضافة وGPS\n👤 السائقون — العقود والمدفوعات\n💰 المالية — الدخل والمصروفات وP&L\n📋 العقود — AMASEZERANO والمستثمرون\n📊 التقارير — AUTOEARN وFABU\n📡 القياس عن بعد — خريطة GPS\n⚡ التنبيهات — الانتهاكات والصيانة`,
+    });
+  }
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // GENERAL KNOWLEDGE — Technology, Agriculture, Engineering, Science, Philosophy
+  // ══════════════════════════════════════════════════════════════════════════
+
+  // ── Technology: Internet / how the web works ───────────────────────────────
+  if (/how.*internet.*work|what.*internet|explain.*internet|web.*work/i.test(p)) {
+    return pick(lang, {
+      en: `**How the Internet works:**\n\nThe internet is a global network of computers connected by physical cables (fiber, copper) and wireless links.\n\n1. **IP addresses** — every device has a unique address (like 192.168.1.1)\n2. **DNS** — translates domain names (google.com) to IP addresses\n3. **Packets** — data is broken into small chunks that travel different routes\n4. **TCP/IP** — protocol that ensures packets arrive correctly\n5. **HTTP/HTTPS** — protocol for loading web pages (S = encrypted)\n6. **Servers** — computers that store websites and respond to your requests\n\nWhen you open a website: your browser → DNS lookup → server → HTML/CSS/JS → your screen.`,
+      fr: `Internet est un réseau mondial d'ordinateurs reliés par câbles et sans fil. Les données voyagent sous forme de paquets IP. HTTP/HTTPS est le protocole des sites web. DNS traduit les noms de domaine en adresses IP.`,
+      rw: `Interanet ni ububiko bw'imbuga za murandasi zihuriye ku isi yose. Amakuru yoherezwa mu bice bito (packets) bikoresheje IP. DNS ihindura amazina (google.com) mu manota (IP addresses). HTTPS irakingira amakuru agenda.`,
+      sw: `Mtandao ni mtandao wa kimataifa wa kompyuta zilizounganishwa. Data husafiri kama pakiti za IP. DNS hutafsiri majina ya kikoa hadi anwani za IP. HTTPS hufanya mawasiliano kuwa salama.`,
+      ar: `الإنترنت شبكة عالمية من الحواسيب المتصلة. تنتقل البيانات على شكل حزم IP. DNS يترجم أسماء النطاقات إلى عناوين IP. HTTPS يؤمّن الاتصال.`,
+    });
+  }
+
+  // ── Technology: AI / Machine Learning ───────────────────────────────────
+  if (/what.*ai|artificial.*intelligence|machine.*learning|deep.*learning|what.*neural.*network|how.*ai.*work/i.test(p)) {
+    return pick(lang, {
+      en: `**Artificial Intelligence (AI):**\n\nAI is software that performs tasks that normally require human intelligence.\n\n**Three levels:**\n1. **Narrow AI** — trained for one task (image recognition, translation). What exists today.\n2. **General AI (AGI)** — can do anything a human can. Not yet achieved.\n3. **Super AI** — exceeds human intelligence in all areas. Theoretical.\n\n**How Machine Learning works:**\n• Feed data → model finds patterns → makes predictions\n• Training: showing millions of examples so it learns\n• A neural network is layers of math that transforms inputs to outputs\n• Deep learning = many layers (why it needs powerful GPUs)\n\n**Where AI is used:** Medical imaging, translation, voice assistants, fraud detection, self-driving cars, fleet management (like ARTIC AI).`,
+      fr: `L'IA est un logiciel qui effectue des tâches nécessitant normalement l'intelligence humaine. L'apprentissage automatique utilise des données pour trouver des modèles. Les réseaux de neurones s'inspirent du cerveau humain avec des couches mathématiques.`,
+      rw: `AI ni porogaramu ikora imirimo isaba ubwenge bw'umuntu. Machine learning ikoresha amakuru menshi kugira imenye imiterere. Neural networks ni inzira za ibaruramari zihindura ibinyamwaka n'ibisubizo.`,
+      sw: `AI ni programu inayofanya kazi zinazohitaji akili ya binadamu. Ujifunzaji wa mashine hutumia data kutafuta mifumo. Mtandao wa neva una tabaka za hisabati zinazobadilisha ingizo hadi matokeo.`,
+      ar: `الذكاء الاصطناعي برنامج يؤدي مهام تتطلب عادةً ذكاءً بشرياً. التعلم الآلي يستخدم البيانات لإيجاد الأنماط. الشبكات العصبية طبقات رياضية تحول المدخلات إلى مخرجات.`,
+    });
+  }
+
+  // ── Technology: Blockchain ────────────────────────────────────────────────
+  if (/what.*blockchain|how.*blockchain|explain.*blockchain|cryptocurrency.*work|bitcoin.*how/i.test(p)) {
+    return pick(lang, {
+      en: `**Blockchain explained:**\n\nA blockchain is a distributed ledger — a database shared across thousands of computers with no single owner.\n\n**Key properties:**\n• **Immutable** — once recorded, data cannot be changed\n• **Transparent** — anyone can verify transactions\n• **Decentralised** — no bank or government controls it\n\n**How it works:**\n1. Transaction is requested (e.g. send 1 Bitcoin)\n2. Transaction is broadcast to a P2P network\n3. Network validates it using consensus rules\n4. Transaction is added to a block\n5. Block is added to the chain (permanent)\n\n**Applications:** Cryptocurrency (Bitcoin, Ethereum), supply chain tracking, digital contracts, land registries.`,
+      fr: `Une blockchain est un registre distribué partagé entre des milliers d'ordinateurs. Les transactions sont immuables une fois enregistrées. Bitcoin utilise une blockchain pour les paiements décentralisés sans banque.`,
+      rw: `Blockchain ni ububiko bw'amakuru buguriswa n'imashini nyinshi nta nyir'ubwite. Amakuru yanditsemo ntahindurwa. Bitcoin ikoresha blockchain gukora ubwishyu budafite banki.`,
+      sw: `Blockchain ni leja ya usambazaji iliyoshirikiwa kati ya kompyuta nyingi bila mmiliki mmoja. Miamala haiwezi kubadilishwa baada ya kurekodi. Bitcoin hutumia blockchain kwa malipo yasiyohitaji benki.`,
+      ar: `البلوك تشين سجل موزّع مشترك بين آلاف الحواسيب. المعاملات لا يمكن تغييرها بعد التسجيل. بيتكوين يستخدم البلوك تشين للدفع اللامركزي.`,
+    });
+  }
+
+  // ── Agriculture: crop farming advice ────────────────────────────────────
+  if (/how.*grow|plant.*crop|farming.*advice|agriculture.*tips|crop.*production|soil.*health|fertiliz|umurima|kilimo|زراعة|agriculture/i.test(p)) {
+    return pick(lang, {
+      en: `**General crop farming principles:**\n\n🌱 **Soil preparation:**\n• Test soil pH (ideal: 6.0–7.0 for most crops)\n• Add organic matter (compost) to improve structure\n• Till to 20–30cm depth before planting\n\n🌧️ **Water management:**\n• Most crops need 500–800mm of water per season\n• Drip irrigation reduces water use by 50%\n• Water in the morning to reduce evaporation\n\n🌿 **Fertilisation:**\n• Nitrogen (N) — leaf and stem growth\n• Phosphorus (P) — root development\n• Potassium (K) — fruit and disease resistance\n\n🌾 **Pest management:**\n• Rotate crops every season to break pest cycles\n• Use biological controls before chemical pesticides\n• Monitor weekly for early detection\n\nFor Rwanda specifically: maize, beans, potatoes, and pyrethrum thrive at 1,500–2,000m elevation.`,
+      fr: `Principes agricoles: préparez le sol (pH 6–7), ajoutez du compost, gérez l'eau (500–800mm/saison), fertilisez avec NPK, et pratiquez la rotation des cultures.`,
+      rw: `Imbuto nziza yera kubutaka bufite pH 6–7. Shyiraho ifumbire (compost) no gufumbira NPK. Hindura imbuto buri sezoni. Mu Rwanda: ibigori, ibishyimbo, ibirayi bikura neza ku birenge 1500–2000m.`,
+      sw: `Misingi ya kilimo: andaa udongo (pH 6–7), ongeza mboji, simamia maji (mm 500–800/msimu), rutubisha kwa NPK, na zungusha mazao kila msimu.`,
+      ar: `مبادئ الزراعة: جهّز التربة (pH 6-7)، أضف السماد العضوي، أدر المياه (500-800 ملم/موسم)، أسمّد بـ NPK، ودوّر المحاصيل كل موسم.`,
+    });
+  }
+
+  // ── Engineering: civil / construction ────────────────────────────────────
+  if (/civil.*engineering|how.*build.*road|road.*construction|bridge.*engineer|construction.*explain|concrete.*work/i.test(p)) {
+    return pick(lang, {
+      en: `**Civil Engineering fundamentals:**\n\n🏗️ **Concrete:**\n• Mix: Portland cement + sand + gravel + water\n• Standard ratio: 1:2:4 (cement:sand:gravel)\n• Curing takes 28 days for full strength\n• Reinforced with steel bars (rebar) for tension strength\n\n🛣️ **Road construction:**\n1. Survey and design (gradient, drainage, width)\n2. Subgrade preparation — compact natural soil\n3. Sub-base layer — crushed stone (200–300mm)\n4. Base layer — compacted gravel or macadam\n5. Surface — asphalt or concrete\n\n🌉 **Bridges:**\n• Beam, arch, suspension, or cable-stayed types\n• Foundation depth depends on soil bearing capacity\n• Design must account for load, wind, and thermal expansion\n\nKey principle: **every structure must be designed for the worst-case load it may ever carry**, with a safety factor of at least 1.5–2.0.`,
+      fr: `Ingénierie civile: le béton est un mélange ciment:sable:gravier (1:2:4). Les routes sont construites en couches: sous-grade, sous-base, base, surface. Les ponts doivent être dimensionnés pour les charges extrêmes avec un facteur de sécurité.`,
+      rw: `Injiniyeri ya sivik: Béton ivangwa nk'1:2:4 (sima:ibyondo:amabuye). Inzira zubakwa mu nzego: umusingi, ibuye ryanyunyutse, hanyuma ifasi. Inzuzo zigomba kwandikwa zishobora gutunika umutwaro munini.`,
+      sw: `Uhandisi wa kiraia: Zege linachanganywa 1:2:4 (saruji:mchanga:kokoto). Barabara zinajengwa kwa tabaka: msingi, tabaka la chini, tabaka la juu, uso. Madaraja lazima yabuni kwa mzigo mbaya zaidi.`,
+      ar: `الهندسة المدنية: الخرسانة بنسبة 1:2:4 (إسمنت:رمل:حصى). الطرق تُبنى بطبقات: طبقة الأساس، الطبقة الفرعية، السطح. يجب تصميم كل هيكل لأسوأ حمل محتمل.`,
+    });
+  }
+
+  // ── Philosophy: free will ─────────────────────────────────────────────────
+  if (/free will|determinism|philosophy.*choice|do we have.*choice|are we free|philosophie|falsafa/i.test(p)) {
+    return pick(lang, {
+      en: `**Free will — the philosophical debate:**\n\nDo humans freely choose their actions, or are all choices determined by prior causes?\n\n**Three main positions:**\n\n1. **Hard Determinism** — everything, including every human decision, is caused by prior events (physics, genes, upbringing). Free will is an illusion.\n\n2. **Libertarian Free Will** — humans have genuine agency; some choices are not fully determined by prior causes. We can truly do otherwise.\n\n3. **Compatibilism** (most popular today) — free will and determinism can both be true. Free will means acting on your own reasons without external coercion, even if those reasons were shaped by prior causes. (Hume, Kant, most contemporary philosophers)\n\n**Why it matters:** Moral responsibility, criminal punishment, and how we think about personal achievement all depend on this question.`,
+      fr: `Le libre arbitre pose la question: nos choix sont-ils vraiment libres ou déterminés par des causes antérieures? Le déterminisme dit tout est causé. Le compatibilisme (Hume, Kant) dit que liberté et déterminisme coexistent si on agit selon ses propres raisons sans coercition.`,
+      rw: `Ikibazo cya philosophie cy'ubwigenge: ese twihitiyamo nyakuri cyangwa ibikorwa byacu byose bishinzwe n'impamvu z'imbere? Determinism ivuga ko byose bishinzwe. Compatibilism ivuga ko ubwigenge n'impamvu bigishobora kubaho hamwe.`,
+      sw: `Hiari huru — mjadala wa falsafa: Je, binadamu wanachagua kwa uhuru au maamuzi yao yote yamesababishwa na matukio ya awali? Utambuzi-elimu (compatibilism) unasema hiari na uamuzi vinaweza kupatana ikiwa mtu anafanya kwa sababu zake mwenyewe.`,
+      ar: `الإرادة الحرة — النقاش الفلسفي: هل يختار البشر أفعالهم بحرية أم أن كل اختيار محدد بأسباب سابقة؟ الحتمية تقول كل شيء محدد. التوافقية (هيوم، كانط) تقول الإرادة الحرة والحتمية يمكن أن يتعايشا.`,
+    });
+  }
+
+  // ── Philosophy: meaning of life ───────────────────────────────────────────
+  if (/meaning.*life|purpose.*life|why.*exist|philosophie.*vie|falsafa.*maisha|sens.*vie/i.test(p)) {
+    return pick(lang, {
+      en: `**The meaning of life — philosophical perspectives:**\n\n🏛️ **Aristotle (Eudaimonia):** The purpose of life is to flourish — to develop your unique capacities and live virtuously in community with others.\n\n🕉️ **Existentialism (Sartre, Camus):** Life has no inherent meaning; we create our own. "Existence precedes essence." The struggle to create meaning in an indifferent universe is itself the human condition.\n\n🌸 **Buddhism:** Suffering comes from attachment. The path to meaning is reducing craving, practicing mindfulness, and cultivating compassion.\n\n⚡ **Nietzsche:** Create your own values. The "will to power" — striving to master yourself and grow — is what gives life meaning.\n\n🔬 **Science perspective:** From a biological view, life's "purpose" is to survive and reproduce. But humans transcend biology through culture, art, relationships, and inquiry.\n\nMost philosophers agree: **the question itself — asking "why" — is distinctly human and worth pursuing.**`,
+      fr: `Le sens de la vie selon différentes philosophies: Aristote (l'épanouissement), l'Existentialisme (Sartre — nous créons notre propre sens), le Bouddhisme (réduire la souffrance), Nietzsche (créer ses propres valeurs).`,
+      rw: `Incamake y'ubuzima: Aristotle avuga ko kubaho neza no gutunga umugenzi ni we murimo w'ubuzima. Sartre avuga nta nyungu ubuzima bufite ubwabibundi — turayikoraho ubwacu. Boudhisme ivuga ko gutunga akamwe gutuma ubuzima bugira igisobanuro.`,
+      sw: `Maana ya maisha: Aristotle — kustawi na kuishi kwa wema. Usistenzialisti (Sartre) — tunaunda maana yetu wenyewe. Ubudha — kupunguza matamanio kupunguza maumivu. Nietzsche — unda maadili yako mwenyewe.`,
+      ar: `معنى الحياة: أرسطو — الازدهار والفضيلة. الوجودية (سارتر) — نحن نصنع معنانا. البوذية — تقليل الرغبات. نيتشه — اصنع قيمك الخاصة. العلم — البيولوجيا تقول البقاء والتكاثر، لكن الإنسان يتجاوز ذلك بالثقافة.`,
+    });
+  }
+
+  // ── Science: climate change ────────────────────────────────────────────────
+  if (/climate change|global warm|greenhouse.*effect|CO2.*atmosph|carbon.*emissions?|ikirere|hali ya hewa|مناخ/i.test(p)) {
+    return pick(lang, {
+      en: `**Climate change — the science:**\n\n🌍 **What it is:** The long-term shift in global temperatures and weather patterns, primarily caused by human activity since the 1800s.\n\n🔥 **Cause:** Burning fossil fuels (coal, oil, gas) releases CO₂ and methane. These gases trap heat in the atmosphere — the greenhouse effect. CO₂ is now at 420 ppm, the highest in 800,000 years.\n\n📊 **Effects so far:**\n• Earth has warmed ~1.2°C since pre-industrial times\n• Sea level risen ~20cm since 1900\n• More frequent extreme weather events\n• Arctic sea ice declining\n• Coral reef bleaching\n\n⚡ **Solutions:**\n• Renewable energy (solar, wind, hydro)\n• Electric vehicles\n• Reforestation\n• Carbon capture\n• Energy efficiency\n\nAfrica is disproportionately affected despite contributing only ~4% of global emissions.`,
+      fr: `Le changement climatique est causé par les émissions de CO₂ qui piègent la chaleur. La Terre a déjà réchauffé de 1,2°C. Les solutions incluent les énergies renouvelables, les véhicules électriques et la reforestation.`,
+      rw: `Ibituruka by'ikirere (climate change) bituruka ku bucanye bwa lisansi ya lisansi (pétrole, gaz, makara) birekura CO₂ itekera ubushyuhe. Isi yashyushye na 1,2°C. Ibisubizo: ingufu zituruka ku zuba no mu mazi, amashanyarazi y'imodoka, gutera ibiti.`,
+      sw: `Mabadiliko ya tabianchi yanasababishwa na uchomaji wa mafuta ya kisukuku (makaa, mafuta, gesi) unaotoa CO₂. Dunia imejoto kwa 1.2°C. Suluhisho: nishati mbadala, magari ya umeme, upandaji miti.`,
+      ar: `تغيّر المناخ ناجم عن حرق الوقود الأحفوري الذي يطلق CO₂ ويحبس الحرارة. ارتفعت درجة حرارة الأرض 1.2°C. الحلول: الطاقة المتجددة، السيارات الكهربائية، إعادة التشجير.`,
+    });
+  }
+
+  // ── Science: human body / biology ────────────────────────────────────────
+  if (/how.*body.*work|human.*biology|immune.*system|how.*heart.*work|dna.*explain|cell.*biology|ubuzima|afya|صحة الجسم/i.test(p)) {
+    return pick(lang, {
+      en: `**How the human body works (key systems):**\n\n❤️ **Circulatory:** Heart pumps blood carrying oxygen and nutrients to every cell. Adult heart beats ~70 times/minute, pumping ~5 litres/minute.\n\n🫁 **Respiratory:** Lungs extract oxygen from air; blood carries O₂ to cells and returns CO₂ to be exhaled.\n\n🛡️ **Immune system:** White blood cells identify and destroy pathogens. Vaccines train it to recognise specific threats without getting sick.\n\n🧬 **DNA:** Every cell contains your complete genetic code (~3 billion base pairs). DNA instructs cells how to build proteins, which do almost everything in the body.\n\n🧠 **Brain:** ~86 billion neurons connected by ~100 trillion synapses. Controls all body functions and generates consciousness.\n\n🔑 **Key health principle:** Sleep (7–9h), hydration (2L/day), movement (30 min/day), and varied nutrition cover 80% of health maintenance.`,
+      fr: `Le corps humain: le cœur pompe le sang (70 battements/min), les poumons extraient l'oxygène, le système immunitaire combat les infections, l'ADN code toutes les protéines, le cerveau a 86 milliards de neurones.`,
+      rw: `Umubiri w'umuntu: Umutima ukubita inshuro 70 ku munota utumya amaraso. Ibihaha byakuramo oxygen mu kirere. Sisiteme y'inzego zimaro irwanya indwara. ADN ifite amabwiriza yo kubaka proteine. Ubwonko bufite neurons izihumbi 86.`,
+      sw: `Mwili wa binadamu: Moyo hudunda mara 70/dakika, kupeleka damu. Mapafu hutoa oksijeni. Mfumo wa kinga hupigana na maradhi. DNA ina maagizo yote ya kujenga protini. Ubongo una niuroni 86 bilioni.`,
+      ar: `جسم الإنسان: القلب يضخ 70 نبضة/دقيقة. الرئتان تستخرجان الأكسجين. الجهاز المناعي يحارب المسببات المرضية. الحمض النووي يحتوي تعليمات بناء البروتينات. الدماغ يحتوي 86 مليار خلية عصبية.`,
+    });
+  }
+
+  // ── Business: how to start ────────────────────────────────────────────────
+  if (/how.*start.*business|start.*company|business.*plan|entrepreneurship|ubucuruzi.*tangira|biashara.*anza|كيف.*أبدأ.*عمل/i.test(p)) {
+    return pick(lang, {
+      en: `**How to start a business — key steps:**\n\n1. **Validate the idea** — Does a real problem exist? Who has this problem? Will they pay to solve it?\n2. **Research the market** — Size, competitors, customer segments. Talk to 20 potential customers before building anything.\n3. **Choose a structure** — Sole trader, LLC, corporation (affects tax and liability)\n4. **Write a business plan** — Problem, solution, market size, revenue model, costs, team\n5. **Register** — Get business registration, TIN (tax ID), and any required licences\n6. **Fund the business** — Savings, family/friends, bank loan, angel investor, grants\n7. **Build your product/service** — Start minimal (MVP) and iterate based on feedback\n8. **Market and sell** — Social media, referrals, cold outreach, partnerships\n9. **Track finances** — Separate business account, record every transaction, pay taxes\n10. **Iterate** — Most successful businesses pivot several times before finding product-market fit\n\nIn Rwanda: register at RDB (Rwanda Development Board) online at rdb.rw.`,
+      fr: `Étapes pour créer une entreprise: valider l'idée, étudier le marché, choisir une structure juridique, écrire un business plan, s'enregistrer (RDB au Rwanda), financer, construire le produit, commercialiser, suivre les finances.`,
+      rw: `Intambwe zo gutangira ubucuruzi: 1. Menya niba hari ikibazo nyacyo 2. Reba isoko 3. Hitamo imiterere ya sosiyete 4. Andika plan y'ubucuruzi 5. Iyandikishe muri RDB 6. Shaka inkunga 7. Ubake serivisi/igicuruzwa 8. Curuzisha 9. Kurikirana amafaranga 10. Hindura buri gihe.`,
+      sw: `Hatua za kuanzisha biashara: 1. Thibitisha wazo 2. Tafiti soko 3. Chagua muundo wa kisheria 4. Andika mpango wa biashara 5. Sajili 6. Pata fedha 7. Jenga bidhaa/huduma 8. Uza 9. Fuatilia fedha 10. Endelea kuboresha.`,
+      ar: `خطوات بدء عمل تجاري: 1. التحقق من الفكرة 2. دراسة السوق 3. اختيار الهيكل القانوني 4. كتابة خطة عمل 5. التسجيل 6. التمويل 7. بناء المنتج/الخدمة 8. التسويق والبيع 9. تتبع المالية 10. التكيف المستمر.`,
+    });
+  }
+
+  // ── Education: how to study effectively ───────────────────────────────────
+  if (/how.*study|study.*tips|learn.*faster|memory.*improve|effective.*learning|gukuramu.*kumenya|kusoma.*vizuri|كيف.*أدرس/i.test(p)) {
+    return pick(lang, {
+      en: `**Evidence-based study techniques:**\n\n📚 **Most effective (science-backed):**\n1. **Spaced repetition** — review material at increasing intervals (1 day, 3 days, 1 week, 1 month). Apps: Anki\n2. **Active recall** — test yourself instead of re-reading. Close the book and write what you remember.\n3. **The Feynman technique** — explain the concept in simple words as if teaching a child. Gaps reveal what you don't know.\n4. **Interleaving** — mix different subjects in one session rather than blocking one topic all day.\n\n⏰ **Study habits:**\n• Work in 25–50 minute blocks with 5–10 min breaks (Pomodoro)\n• Sleep consolidates memory — study before sleeping for better retention\n• Exercise boosts brain neuroplasticity\n• Test anxiety is reduced by writing worries down before an exam\n\n❌ **What doesn't work:** Highlighting, re-reading, cramming the night before.`,
+      fr: `Techniques d'apprentissage efficaces: répétition espacée, rappel actif (testez-vous), technique Feynman (expliquez simplement), interleaving (mélangez les sujets). Évitez de surligner et relire.`,
+      rw: `Uburyo bwiza bwo kwiga: 1. Powtition ya intervals (reba nyuma ya 1 d, 3 d, 1 w) 2. Kwibaza ibibazo (aho gusubira gusoma) 3. Feynman — sobanura nk'urwana ikibana 4. Interleaving — vanga inzego mu isomo rimwe.`,
+      sw: `Mbinu bora za kusoma: 1. Kurudia kwa muda (baada ya siku 1, 3, wiki 1) 2. Kujijaribu (badala ya kusoma tena) 3. Mbinu ya Feynman — eleza kwa maneno rahisi 4. Kuchanganya masomo. Usiseme, epuka kusisitiza tu.`,
+      ar: `تقنيات الدراسة الفعالة: 1. التكرار المتباعد (راجع بعد 1، 3 أيام، أسبوع) 2. الاستذكار النشط (اختبر نفسك) 3. أسلوب فاينمان (اشرح ببساطة) 4. التداخل (امزج المواضيع). تجنب مجرد القراءة المتكررة.`,
+    });
+  }
+
   // ── 16. General fallback — always helpful, never shows weakness ─────────
   const qWords = p.split(/\s+/).slice(0, 8).join(' ');
   return pick(lang, {
-    en: `I can help with that. For specific fleet data try:\n- "Finance summary" (income, expenses, profit)\n- "How many vehicles?" (fleet count and status)\n- "Which drivers have debt?" (payment tracking)\n- "Show all alerts" (active alerts)\n- "GPS status" (GPS-enabled vehicles)\n- "Show today payments" (daily collection)\n\nFor "${qWords}" - could you be more specific?`,
-    fr: `Je peux aider. Pour des donnees specifiques:\n- "Resume financier" (revenus, depenses, benefice)\n- "Combien de vehicules?" (etat de la flotte)\n- "Chauffeurs avec dettes?" (suivi paiements)\n- "Statut GPS" (vehicules avec GPS)\n\nPour "${qWords}" - pourriez-vous etre plus precis?`,
-    rw: `Nshobora gufasha. Baza birambuye:\n- "Incamake y'imari" (inkomoko, ibyakoreshejwe, inyungu)\n- "Imodoka zingahe?" (imiterere y'amamodoka)\n- "Abashoferi bafite imyenda?" (gukurikirana ubwishyu)\n- "Imiterere ya GPS" (imodoka zifite GPS)\n\nKuri "${qWords}" - sobanura birambuye?`,
-    sw: `Ninaweza kusaidia. Uliza kwa ufafanuzi zaidi:\n- "Muhtasari wa fedha" (mapato, gharama, faida)\n- "Magari mangapi?" (hali ya meli)\n- "Madereva wenye madeni?" (ufuatiliaji malipo)\n- "Hali ya GPS" (magari yenye GPS)\n\nKwa "${qWords}" - unaweza kuwa maalum zaidi?`,
-    ar: `يمكنني المساعدة. اسأل بشكل اكثر تحديدا:\n- "ملخص مالي" (الدخل والمصروفات)\n- "كم عدد المركبات؟" (حالة الاسطول)\n- "السائقون المدينون؟" (تتبع المدفوعات)\n- "حالة GPS" (مركبات مزودة بـ GPS)\n\nبخصوص "${qWords}" - يرجى المزيد من التفاصيل`,
+    en: `I can help with that. For specific fleet data try:\n- "Finance summary" (income, expenses, profit)\n- "How many vehicles?" (fleet count and status)\n- "Which drivers have debt?" (payment tracking)\n- "Show all alerts" (active alerts)\n- "GPS status" (GPS-enabled vehicles)\n- "Show today payments" (daily collection)\n\nOr ask me about technology, agriculture, science, philosophy, education, business — I answer anything in any language.\n\nFor "${qWords}" — could you be more specific?`,
+    fr: `Je peux aider. Pour des données spécifiques:\n- "Résumé financier" (revenus, dépenses)\n- "Combien de véhicules?" (flotte)\n- "Chauffeurs avec dettes?"\n\nOu posez des questions sur la technologie, l'agriculture, la science, la philosophie — je réponds à tout en toute langue.\n\nPour "${qWords}" — soyez plus précis?`,
+    rw: `Nshobora gufasha. Baza birambuye:\n- "Incamake y'imari"\n- "Imodoka zingahe?"\n- "Abashoferi bafite imyenda?"\n\nCyangwa mbaza ibibazo by'ikoranabuhanga, ubuhinzi, siyansi, philosophie, amashuri, ubucuruzi — nsubiza mu rurimi urwo arirwo rwose.\n\nKuri "${qWords}" — sobanura birambuye?`,
+    sw: `Ninaweza kusaidia. Uliza kwa ufafanuzi:\n- "Muhtasari wa fedha"\n- "Magari mangapi?"\n- "Madereva wenye madeni?"\n\nAu uliza kuhusu teknolojia, kilimo, sayansi, falsafa, elimu, biashara — najibu kwa lugha yoyote.\n\nKwa "${qWords}" — unaweza kuwa maalum zaidi?`,
+    ar: `يمكنني المساعدة. اسأل بشكل أكثر تحديداً:\n- "ملخص مالي"\n- "كم عدد المركبات؟"\n- "السائقون المدينون؟"\n\nأو اسألني عن التكنولوجيا، الزراعة، العلوم، الفلسفة، التعليم، الأعمال — أجيب بأي لغة.\n\nبخصوص "${qWords}" — يرجى المزيد من التفاصيل`,
   });
 }
 
@@ -982,6 +1212,7 @@ export async function generateAiJson({ prompt, system }: {
   if (text) { try { return JSON.parse(text); } catch {} }
   if (process.env.ANTHROPIC_API_KEY) {
     try {
+      // @ts-ignore — optional dependency
       const Anthropic = (await import('@anthropic-ai/sdk')).default;
       const client    = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
       const r = await client.messages.create({
