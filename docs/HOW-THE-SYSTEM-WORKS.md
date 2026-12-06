@@ -1,506 +1,772 @@
 # ARTIC VMS — Complete System Guide
-## How Every Workflow Works, Who Is Who, and How to Use It
+## Who Uses What, How Every Workflow Works, and How to Use It
+
+> **Repo:** https://github.com/Byiringiro24/Vehicle_Monitoring_system  
+> **Local:** http://localhost:3000  
+> **All passwords in this guide:** `Admin1234!`
 
 ---
 
 ## ▶️ HOW TO RUN LOCALLY
 
-### Open two terminals:
+Open **two separate terminals**:
 
-**Terminal 1 — Backend (port 4000):**
+**Terminal 1 — Backend (API, port 4000):**
 ```powershell
 cd "d:\Projectts 2026\SANO IRENE\New folder (2)\backend"
 node_modules\.bin\tsx src/index.ts
 ```
 
-**Terminal 2 — Frontend (port 3000):**
+**Terminal 2 — Frontend (App, port 3000):**
 ```powershell
 cd "d:\Projectts 2026\SANO IRENE\New folder (2)\frontend"
 node_modules\.bin\next dev --port 3000
 ```
 
-**Open:** http://localhost:3000
+Then open **http://localhost:3000** in your browser.
 
-**Login (all use password `Admin1234!`):**
-| Who | Login |
-|-----|-------|
-| Company Admin | `byiringirofabrice6@gmail.com` |
-| Fleet Manager | phone `0788001001` |
-| Finance Manager | phone `0788001005` |
-| Driver | phone `0789101002` |
-| Investor/Owner (Viewer) | phone `0788001007` |
+You will see a green `✓ Ready` in the second terminal when it is ready.
 
 ---
 
-## 1. THE THREE TYPES OF PEOPLE IN THIS SYSTEM
-
-The system has three distinct categories of people, all completely separate:
+## PART 1 — THE 13 USER TYPES AND WHAT EACH ONE DOES
 
 ---
 
-### TYPE 1 — DRIVERS (Abashoferi)
+### 1. SUPER_ADMIN — Platform Owner
 
-Drivers are the people who operate the vehicles day-to-day.
+**Who this is:** The person who built and runs the ARTIC platform. There is only one or two of these.
 
-There are **two kinds of drivers:**
+**Login:** `admin@artic.io` / `Admin1234!`  
+Or phone: `0787585826` / `Admin1234!`
 
-#### A. VERSEMENT drivers (most common — the AMASEZERANO model)
-- The driver pays the company a fixed daily/weekly/monthly fee to use a vehicle
-- The vehicle belongs to the company (or an investor who gave it to the company)
-- Example from your AMASEZERANO contract: **RWF 6,000/day** or **RWF 7,000 for 6 days/week**
-- Payment is due before **9:00 PM** each day
-- If they don't pay → debt accumulates → contract can be terminated
-- System tracks: daily payment, debt balance, payment history
-- Contract: **AMASEZERANO YO GUKORESHA MOTO** (auto-generated from the system)
+**Lands on:** `/platform`
 
-#### B. SALARY drivers
-- The company pays the driver a fixed monthly salary
-- Driver operates the vehicle on behalf of the company
-- No daily payment from driver — instead, driver RECEIVES money
-- Contract: Employment contract (also auto-generated from the system)
+**What they do in the system:**
 
-**Where drivers are managed:**
-- Register: **Vehicle Report → Add Driver** (or **Drivers** in sidebar)
-- Daily payments: **Vehicle Report → Daily Collection**
-- Driver detail + history: click any driver name
-- Contracts: **Vehicle Report → Contracts** (auto-generates AMASEZERANO or employment contract)
+| Task | How |
+|---|---|
+| Approve a new company that just registered | Platform → Companies tab → click company → Approve |
+| Reject a company (with reason) | Platform → Companies tab → click company → Reject |
+| Create subscription plans (Free, Starter, Business) | Platform → Plans tab → Create Plan |
+| Enable or disable features for a company | Platform → Features tab → select company → toggle features |
+| See all companies and their status | Platform → Companies tab |
+| View platform-wide audit log | Platform → Audit tab |
+| Manage support tickets | Platform → Support Tickets |
+| View system health (database, Redis, MQTT) | Platform → Health tab |
+
+**What SUPER_ADMIN cannot do:**  
+They cannot see any company's vehicles, drivers, payments, or finance. The platform and company data are completely separate.
 
 ---
 
-### TYPE 2 — CUSTOMERS (Abakiriya)
+### 2. PLATFORM_SUPPORT — Support Agent
 
-Customers are people who **borrow/rent a vehicle from the company** for a period.
+**Who this is:** A team member who handles customer support tickets only.
 
-- They sign a **rental agreement** (not an AMASEZERANO — a different contract type)
-- They pay a periodic fee (daily/weekly/monthly) to use the vehicle
-- The vehicle belongs to the company
-- They return it at the end of the agreement
+**Login:** by email or phone, role PLATFORM_SUPPORT  
+**Lands on:** `/platform/support`
 
-**Contract types for customers:**
-- `RENTAL_DAILY` — pay per day
-- `RENTAL_WEEKLY` — pay per week
-- `RENTAL_MONTHLY` — pay per month
-- `HIRE_PURCHASE` — pay installments and eventually own the vehicle
-- `LEASE` — long-term lease
-
-**Where customers are managed:**
-- Register: **Customers** in sidebar → Add Customer
-- Agreements: **Agreements** in sidebar → Create Agreement (choose vehicle + customer + contract type + rate)
-- Payment tracking: **Agreements** → click agreement → Payments tab
-- Customer portal: Customers log in and see their own agreements at **/customer**
+**What they do:**
+- View and respond to support tickets
+- Update ticket status (Open → In Progress → Resolved)
+- Cannot access platform management or company data
 
 ---
 
-### TYPE 3 — INVESTORS (Abashyize imari / Vehicle Owners)
+### 3. ADMIN — Company Administrator
 
-Investors are people who **own vehicles and gave them to the company to manage**.
+**Who this is:** The manager who runs a transport company using ARTIC. This is the most powerful role within a company.
 
-- They don't drive the vehicle themselves
-- The company assigns a driver to their vehicle
-- An agreed amount is collected from the driver each day/week
-- After deducting company fees and expenses, the remaining is paid to the investor
-- They can log in and see exactly what their vehicle earned and what expenses were deducted
+**Login:** `byiringirofabrice6@gmail.com` / `Admin1234!`  
+Or phone: `0797585826` / `Admin1234!`
 
-**How the investor model works:**
-1. Investor brings a vehicle → registered in system with `ownerUserId` = investor's user ID
-2. Vehicle is assigned to a VERSEMENT driver (driver pays company daily)
-3. System tracks all income (driver payments) and expenses (repairs, fines, fuel) for that vehicle
-4. Each month: **Owner Payouts** page shows what is owed to each investor
-5. Investor logs in at **/owner** and sees their vehicle's monthly income/expense/net
+**Lands on:** `/dashboard`
 
-**Where investors are managed:**
-- Create investor account: **Users → Add User** → Role = VIEWER
-- Link their vehicle: on the vehicle record, set **Owner** = that user (or use "Claim vehicle" on /owner portal)
-- Monthly statement: **Finance → Payouts** (admin creates payout for each investor)
-- Investor self-service portal: **/owner** (they log in and see it themselves)
+**What they do — full list:**
 
----
-
-## 2. HOW TO REGISTER A VEHICLE
-
-### Step-by-step (Admin or Fleet Manager):
-
-1. Go to **Vehicles** in the sidebar (left menu)
-2. Click **+ Add Vehicle** (top right)
-3. Fill in:
-   - **Plate number** (mandatory) — e.g. `RAB 456 B`
-   - **Vehicle name** — e.g. `SPIRO M-100`
-   - **Type** — Motorcycle, Car, Truck, etc.
-   - **Status** — usually starts as `AVAILABLE`
-   - **GPS installed?** — tick if GPS hardware is installed
-   - **Owner** — leave blank (company-owned) OR set to an investor user
-4. Click **Save**
-
-**What happens automatically:**
-- If a Fleet Manager creates it, it's auto-assigned to their fleet
-- If Admin creates it, they can then assign it to a fleet manager's fleet
-
-**After registration — assign to a driver:**
-1. Go to **Vehicle Report** (motorcycle fleet) OR **Vehicles** (car fleet)
-2. Find the vehicle
-3. Click **Assign Driver** → search the driver → click to assign
-4. System creates a `DriverAssignment` record with start date
-
-**OR register the driver first:**
-1. **Vehicle Report → Add Driver** → fill form → choose **Contract Type: VERSEMENT or SALARY**
-2. Set **Daily rate** (for VERSEMENT) or **Monthly salary** (for SALARY)
-3. Click **Add Driver**
-4. Then click **Assign Bike** on the driver row → type plate number
+| Task | How |
+|---|---|
+| **Create all team members** (Fleet Managers, Finance, HR, etc.) | Users → Add Member → fill name + phone/email + select roles |
+| **Enable or disable a user account** | Users → toggle the switch on any user row |
+| **Register a new vehicle** | Vehicles → + Add Vehicle |
+| **Register a motorcycle driver** | Vehicle Report → + Add Driver |
+| **Approve driver contracts** submitted by Fleet Manager | Vehicle Report → Contracts tab → Pending → Approve or Reject |
+| **View full financial dashboard** | Finance → Dashboard |
+| **Approve expense requisitions** | Approvals → Finance Queue |
+| **Pay out investors** (vehicle owners) | Finance → Payouts → Create Payout |
+| **View all audit logs** | Audit Log in sidebar |
+| **Change company settings and logo** | Settings → Company Profile |
+| **Assign vehicles to Fleet Managers** | Vehicles → Fleets → assign |
+| **Generate any report** | Reports or Vehicle Report → Vehicle Reports |
+| **See all contracts** | Vehicle Report → Contracts |
+| **View all drivers and payments** | Vehicle Report |
+| **Create customer agreements** | Agreements → Create Agreement |
+| **Talk to ARTIC AI** | The chat button (bottom right of every page) |
 
 ---
 
-## 3. HOW DRIVER CONTRACTS WORK
+### 4. FLEET_MANAGER — Operations Manager
 
-### VERSEMENT driver — AMASEZERANO contract
+**Who this is:** The person responsible for the day-to-day management of vehicles and drivers on the ground.
 
-When you register a VERSEMENT driver and they start using a vehicle, the contract is auto-generated.
+**Login example:** `david@testing.artic` or phone `0788001001` / `Admin1234!`  
+**Lands on:** `/my-fleet`
 
-**To generate and print the contract:**
-1. Go to **Vehicle Report → Contracts** (in sidebar under Vehicle Report)
-2. Select tab: **Versement Driver**
-3. Choose the driver from the dropdown
+**What they do — full daily workflow:**
+
+#### Morning tasks:
+1. **Check vehicle status** → My Fleet → see which vehicles are ACTIVE, in MAINTENANCE, or OFFLINE
+2. **Check today's collection** → Vehicle Report → Daily Collection → see who hasn't paid yet
+3. **Assign any unassigned driver** → Vehicle Report → find driver with no bike → Assign Bike
+
+#### During the day:
+4. **Record each driver's daily payment** → Vehicle Report → Daily Collection → click Record next to each driver → enter amount (phone + cash breakdown) → Save
+5. **Mark unpaid drivers** → after 9 PM deadline, any who didn't pay get DEBT status
+6. **Record garage expenses** → Vehicle Report → Garage → + Add Expense
+7. **Record traffic fines** → Vehicle Report → Fines → + Add Fine → auto-added to driver debt
+
+#### End of day:
+8. **Generate daily report** → Vehicle Report → Daily Report → choose today's date → Print or Download Excel
+9. **Check total collected vs expected** → seen on the Daily Collection page at the top
+
+#### Registering a new driver:
+1. Vehicle Report → + Add Driver
+2. Fill: First name, Last name, Phone, National ID, License number, Address
+3. Add 2 referral witnesses (required by AMASEZERANO contract)
+4. Choose **Contract Type**: VERSEMENT (pays company) or SALARY (company pays them)
+5. For VERSEMENT: set Daily Rate (e.g. 6,000 RWF) and Versement Frequency (Daily/Weekly/Monthly)
+6. For SALARY: set Monthly Salary amount and Pay Day (day of month)
+7. Assign bike plate number if they already have one
+8. Click Add Driver
+
+#### Generating a driver contract:
+1. Vehicle Report → Contracts
+2. Choose tab: **Versement Driver** or **Salary Driver**
+3. Select the driver from dropdown
 4. Set contract date and start date
-5. The system fills in ALL their details automatically:
-   - Full name, national ID, phone
-   - Assigned vehicle plate and model
-   - Daily rate (from their driver record)
-   - Two referral witnesses
-   - All 7 articles from the AMASEZERANO template
-6. Click **Print** or **PDF**
-7. Both parties sign — keep one copy each
+5. System fills all details automatically from driver record
+6. Click **Print** to print for signing → both parties sign + keep one copy each
+7. Or click **PDF** to save a digital copy
 
-**Contract includes (from your AMASEZERANO template):**
-- Article 1: Purpose — driver uses motorcycle for passenger transport
-- Article 2: Daily payment — RWF 6,000/day or 7,000 for 6 days (editable per driver)
-- Article 3: Maintenance responsibility
-- Article 4: Usage rules (Rwanda only, no subletting)
-- Article 5: Duration and termination (7-day notice from driver, immediate from company for breach)
-- Article 6: Return of vehicle
-- Article 7: Dispute resolution
-
-**To edit contract terms:**
-1. Go to **Vehicle Report → [driver name]** (click the driver)
-2. Click **Edit** (pencil icon)
-3. Change daily rate, versement frequency, payment deadline
-4. Click Save → regenerate contract from **Vehicle Report → Contracts**
-
-### SALARY driver — Employment contract
-
-1. Register driver with **Contract Type: SALARY**
-2. Set monthly salary amount and pay day
-3. Go to **Vehicle Report → Contracts**
-4. Select tab: **Salary Driver**
-5. Choose driver → system fills employment contract automatically
-6. Print and sign
+#### Fleet Manager also:
+- **My Fleet** → see all vehicles in their fleet with driver assignments
+- **Dispatch** → manage trips
+- **Maintenance** → log service records for vehicles
+- **Compliance** → verify or flag documents
+- **Alerts** → respond to GPS alerts
+- **Geofences** → draw zones on map
 
 ---
 
-## 4. HOW TO RECORD DAILY PAYMENTS (VERSEMENT drivers)
+### 5. FINANCE_MANAGER — Financial Controller
 
-This is the core daily operation for the motorcycle fleet.
+**Who this is:** Manages money — income, expenses, invoices, payouts.
 
-### Daily collection process:
+**Login example:** `finance@testing.artic` / `Admin1234!`  
+**Lands on:** `/finance`
 
-1. Go to **Vehicle Report → Daily Collection** (sidebar: Vehicle Report → Daily Collection)
-2. See all active drivers with their status for today:
-   - 🟢 **PAID** — already paid full amount
-   - 🟡 **PARTIAL** — paid less than the daily rate
-   - 🔴 **DEBT** — not paid
-   - ⚫ **NOT RECORDED** — no record yet
+**What they do:**
 
-3. For each driver who pays:
-   - Click **Record** button on their row
-   - Enter amount paid (pre-filled with their daily rate)
-   - Enter how much was via **Mobile Money** vs **Cash**
-   - Add notes if needed
-   - Click **Save**
-
-4. System automatically:
-   - Marks them PAID, PARTIAL, or DEBT
-   - Updates their `totalDebt` balance
-   - Creates a `DailyPayment` record
-
-### Who hasn't paid?
-
-Look for drivers with status **DEBT** or **NOT_RECORDED** — these are your unpaid drivers.
-
-You can also:
-- Click **Mark all unrecorded as Debt** → bulk marks everyone not yet recorded
-- Use the **Daily Report** to see the full picture for any date
+| Task | How |
+|---|---|
+| **View P&L (Profit & Loss)** | Finance → P&L tab |
+| **View cash flow** | Finance → Cash Flow tab |
+| **See which vehicle earns most** | Finance → Vehicle Profitability |
+| **Record driver payments** | Vehicle Report → Daily Collection (same as Fleet Manager) |
+| **Generate daily/weekly/monthly reports** | Vehicle Report → Vehicle Reports → set period |
+| **Manage invoices** | Invoices in sidebar → view, search, print |
+| **Approve expense requests** | Approvals → Finance Queue → Approve or Reject |
+| **Create owner payouts** | Finance → Payouts → Create Payout |
+| **Download Excel financial reports** | Reports → Download Excel |
+| **View Documents** | Documents in sidebar |
 
 ---
 
-## 5. HOW TO SEE DRIVER DETAILS AND ASSIGNED VEHICLES
+### 6. HR_MANAGER — Human Resources
 
-### View a specific driver:
+**Who this is:** Manages staff, attendance, driver qualifications.
 
-1. **Vehicle Report** → click any driver name in the table
-2. OR **Drivers** in sidebar → click driver
+**Login example:** `grace@testing.artic` or phone `0788001002` / `Admin1234!`  
+**Lands on:** `/staff`
 
-**On the driver detail page you see:**
-- Personal info (name, phone, national ID, address)
-- Referral witnesses (from contract)
-- **Assigned bike** (plate + model + assignment date)
-- **Contract type** (VERSEMENT or SALARY) with badge
-- **Rate** (daily rate for VERSEMENT, monthly salary for SALARY)
-- **Payment history** tab: every day's payment record — expected, paid, difference, status, notes
-- **Fines** tab: all traffic fines recorded for this driver
-- **Summary**: total collected, total debt, total days
+**What they do:**
 
-### View all vehicles and their assigned drivers:
-
-1. **My Fleet** (Fleet Manager) or **Vehicles** (Admin)
-2. Each vehicle shows: assigned driver name, assignment date
-3. Click **History** button → full timeline of which driver had it and when
+| Task | How |
+|---|---|
+| **View all staff and drivers** | Staff → People tab |
+| **Record attendance** | Staff → Attendance tab → Check In button per person |
+| **See expiring driver licences** | Staff → Qualifications tab → shows days remaining |
+| **View HR documents** | Documents in sidebar |
+| **Also as AUDITOR:** View audit logs | Audit Log in sidebar |
 
 ---
 
-## 6. HOW TO TRACK WHO PAID AND WHO DIDN'T
+### 7. MECHANIC — Workshop Technician
 
-### Method 1 — Daily Collection page (live):
-**Vehicle Report → Daily Collection**
-- Shows every driver's status for TODAY
-- Filter by PAID / PARTIAL / DEBT / NOT_RECORDED
-- Color-coded at a glance
+**Who this is:** Works in the garage, repairs vehicles.
 
-### Method 2 — Daily Report (printable):
-**Vehicle Report → Daily Report**
-- Choose any date
-- See exactly:
-  - Who paid (with amount, via phone or cash)
-  - Who didn't pay
-  - Who is in garage (bike under repair)
-  - Total collected vs total expected
-  - Collection rate %
-  - Garage expenses
-  - Fines
-- Export as Excel (3 sheets) or Print
+**Login example:** phone `0788001003` / `Admin1234!`  
+**Lands on:** `/workshop`
 
-### Method 3 — Reports (trends over time):
-**Vehicle Report → Vehicle Reports**
-- Choose period: Daily / Weekly / Monthly
-- Choose driver or plate filter
-- Choose date range
-- Download as Excel (FABU format — same as your FABU.xlsx spreadsheet)
+**What they do:**
+
+| Task | How |
+|---|---|
+| **View workshop jobs** | Workshop → see assigned jobs |
+| **Update job status** (In Progress, Completed) | Workshop → click job → update status |
+| **View maintenance schedules** | Maintenance → Upcoming tab |
+| **View vehicle list** (read-only) | Vehicles → cannot edit |
+| **View documents** (read-only) | Documents |
 
 ---
 
-## 7. HOW TO GENERATE REPORTS
+### 8. COMPLIANCE_OFFICER — Document Verifier
 
-### Daily report:
-1. **Vehicle Report → Daily Report**
-2. Pick any date using the calendar
-3. Click **Print** or **Download Excel**
-4. Format: matches AUTOEARN BY VALQUOR DAILY REPORT exactly
+**Who this is:** Checks that all vehicle and driver documents are valid.
 
-### Weekly report:
-1. **Vehicle Report → Vehicle Reports**
+**Login example:** This role is combined with Fleet Manager on `david@testing.artic`  
+**Lands on:** `/compliance`
+
+**What they do:**
+
+| Task | How |
+|---|---|
+| **Review pending documents** | Compliance → Pending Verification |
+| **Verify a document** (approve it) | Compliance → click document → Verify |
+| **Reject a document** (with reason) | Compliance → click document → Reject |
+| **See expiring documents** | Compliance → all documents with days-until-expiry badges |
+| **View alerts** (read-only) | Alerts in sidebar |
+
+---
+
+### 9. RENTAL_MANAGER — Rental Coordinator
+
+**Who this is:** Manages vehicle rentals — bookings, handovers, agreements.
+
+**Login example:** phone `0788001004` / `Admin1234!`  
+**Lands on:** `/rentals`
+
+**What they do:**
+
+| Task | How |
+|---|---|
+| **View rental calendar** | Rentals → Calendar tab |
+| **Create a rental agreement** | Agreements → Create Agreement → type = RENTAL_DAILY/WEEKLY/MONTHLY |
+| **Record vehicle handover** | Rentals → Handover tab → record condition at pickup and return |
+| **View all customers** | Customers in sidebar |
+| **Track rental payments** | Agreements → click agreement → Payments |
+
+---
+
+### 10. SALES_AGENT — Vehicle Sales
+
+**Who this is:** Sells or lists vehicles for sale or long-term contracts.
+
+**Login example:** `eric@testing.artic` / `Admin1234!`  
+**Lands on:** `/sales`
+
+**What they do:**
+
+| Task | How |
+|---|---|
+| **View vehicle listings** | Sales → Your Listings |
+| **Manage customers** | Customers in sidebar |
+| **Create sale/hire-purchase agreements** | Agreements → Create Agreement → type = INSTALLMENT_SALE / HIRE_PURCHASE |
+| **Track deal status** | Agreements → filter by status |
+
+---
+
+### 11. AUDITOR — Read-Only Reviewer
+
+**Who this is:** Reviews records for audit or compliance — cannot change anything.
+
+**Login example:** `ruth@testing.artic` / `Admin1234!`  
+**Lands on:** `/audit-view`
+
+**What they do:**
+
+| Task | How |
+|---|---|
+| **View full audit log** | Audit Log → all actions by all users, with timestamp and IP |
+| **View vehicle records** (read-only) | Vehicles → cannot add or edit |
+| **View documents** (read-only) | Documents |
+| **View reports** (read-only) | Reports |
+
+---
+
+### 12. DRIVER — Vehicle Operator
+
+**Who this is:** The motorcycle or car driver who operates a vehicle each day.
+
+**Login example:** phone `0789101002` / `Admin1234!`  
+**Lands on:** `/rider`
+
+**What they do (VERSEMENT driver):**
+
+| Task | How |
+|---|---|
+| **See their assigned bike** | Rider Portal → top card shows plate, model, status |
+| **See today's obligation** | Rider Portal → shows how much they owe today |
+| **Record their daily payment** | Rider Portal → enter amount → Record Payment |
+| **See their weekly calendar** | Rider Portal → This Week tab → Mon–Sun with PAID/DEBT colour codes |
+| **View full payment history** | Rider Portal → History tab → every day, what was expected/paid |
+| **View their contract** | Rider Portal → Agreement tab → contract details, daily rate |
+
+**What they do (SALARY driver):**
+- Same portal, but instead of recording payments, they see their salary schedule
+- No debt tracking (company pays them, not the other way around)
+
+**Driver cannot:**
+- See other drivers' data
+- See company finances
+- Change their rate or contract terms
+
+---
+
+### 13. VIEWER — Personal Account (Investor / Customer)
+
+**Who this is:** An investor who gave a vehicle to the company, or a personal vehicle owner.
+
+**Login example:** `alice@testing.artic` / `Admin1234!`  
+**Lands on:** `/owner`
+
+**What they do:**
+
+| Task | How |
+|---|---|
+| **See their vehicle(s)** | My Vehicles (/owner) → list of vehicles they own |
+| **See monthly income per vehicle** | My Vehicles → each vehicle shows income, expenses, net |
+| **View monthly statements** | My Vehicles → scroll down → monthly statement table |
+| **Claim a vehicle** (link to their account) | My Vehicles → Claim a vehicle → select from dropdown → Claim |
+| **View their rental agreements** | My Bookings (/customer) → all agreements where they are the customer |
+| **Track their rented vehicle** | My Bookings → Active agreement → Track my vehicle → opens map |
+
+---
+
+## PART 2 — THE THREE TYPES OF PEOPLE IN THE BUSINESS
+
+---
+
+### DRIVERS (Abashoferi)
+
+There are two kinds:
+
+#### A. VERSEMENT drivers — they PAY the company
+> Example: Driver Kalisa pays RWF 6,000/day to use a SPIRO motorcycle
+
+**Who registers them:** Fleet Manager or Admin  
+**Where:** Vehicle Report → + Add Driver → Contract Type: **VERSEMENT**
+
+**Fields to fill:**
+- Personal info (name, phone, national ID)
+- Address (where they live)
+- 2 referral witnesses (required by AMASEZERANO contract)
+- Daily rate (default: 6,000 RWF — per your AMASEZERANO contract)
+- Versement frequency: Daily / Weekly / Monthly
+- Plate number and bike model (if already assigned)
+
+**Who records daily payment:** Fleet Manager, Finance Manager, or Admin  
+**Where:** Vehicle Report → Daily Collection → click Record
+
+**Who generates their contract:** Fleet Manager or Admin  
+**Where:** Vehicle Report → Contracts → Versement Driver tab → select driver → Print
+
+#### B. SALARY drivers — the company PAYS them
+> Example: Company driver Ntwali receives RWF 150,000/month salary
+
+**Who registers them:** Fleet Manager or Admin  
+**Where:** Vehicle Report → + Add Driver → Contract Type: **SALARY**
+
+**Fields to fill:**
+- Same personal info
+- Monthly salary amount
+- Pay day (which day of the month they get paid, e.g. day 25)
+
+**Who generates their contract:** Fleet Manager or Admin  
+**Where:** Vehicle Report → Contracts → Salary Driver tab → select driver → Print
+
+---
+
+### CUSTOMERS (Abakiriya) — people who borrow vehicles
+
+> Example: Jean pays RWF 50,000/month to rent a Toyota Hiace for his business
+
+**Who registers them:** Admin, Fleet Manager, Rental Manager, or Sales Agent  
+**Where:** Customers → + Add Customer
+
+**Who creates their agreement:** Same roles  
+**Where:** Agreements → Create Agreement → choose:
+- Customer: Jean
+- Vehicle: RAB 002 B Toyota Hiace
+- Contract type: RENTAL_MONTHLY
+- Amount: 50,000 RWF/month
+- Start and end dates
+
+**Who records their payments:** Admin, Fleet Manager, Finance Manager, Rental Manager  
+**Where:** Agreements → find Jean's agreement → Payments tab → Record Payment
+
+**How the customer sees their own agreement:**
+- Customer logs in with their VIEWER account
+- Goes to My Bookings (`/customer`)
+- Sees all agreements, what they paid, what is due, track the vehicle
+
+---
+
+### INVESTORS (Abashyize imari) — people who gave vehicles to the company
+
+> Example: Alice gave her SPIRO motorcycle to the company. A VERSEMENT driver pays 6,000 RWF/day. After repairs and company fee, Alice receives her share each month.
+
+**Who registers the investor:** Admin  
+**Where:** Users → + Add Member → Role: VIEWER
+
+**Who links vehicle to investor:** Admin  
+**Where:** Vehicles → click vehicle → Edit → set Owner = Alice
+
+**Who tracks earnings and payouts:** Admin or Finance Manager  
+**Where:** 
+- Finance → Vehicle Profitability (see income and expenses per vehicle)
+- Finance → Payouts → Create Payout → select owner + vehicle + amount + date range
+
+**How the investor sees their data:**
+- Investor logs in with their VIEWER account
+- Goes to My Vehicles (`/owner`)
+- Sees each vehicle they own
+- Sees monthly income (from driver payments) and expenses (repairs, fines, fuel)
+- Sees net earnings per vehicle
+- When Admin creates a payout → investor sees it too
+
+---
+
+## PART 3 — STEP-BY-STEP WORKFLOWS
+
+---
+
+### WORKFLOW 1: Register a vehicle and assign it to a VERSEMENT driver
+
+**Who does this:** Fleet Manager or Admin
+
+1. **Register vehicle:**
+   - Vehicles → + Add Vehicle
+   - Enter: Plate number (e.g. `RAE 010 M`), Name (e.g. `SPIRO M-100`), Type = MOTORCYCLE
+   - Set Status = AVAILABLE
+   - If investor owns it: set Owner = investor's user
+   - Save
+
+2. **Register driver:**
+   - Vehicle Report → + Add Driver
+   - Fill: First name, Last name, Phone, National ID, License number, Address
+   - Add 2 referral witnesses (names and phones)
+   - Contract Type = **VERSEMENT**
+   - Daily rate = 6,000 RWF (or your agreed amount)
+   - Versement frequency = DAILY
+   - Plate number = RAE 010 M (the vehicle just registered)
+   - Click Add Driver
+
+3. **Generate and print contract:**
+   - Vehicle Report → Contracts → Versement Driver tab
+   - Select the driver from dropdown
+   - Set contract date and start date
+   - Click Print → both sign the contract
+
+4. **Driver is now active:**
+   - They appear in Vehicle Report → Daily Collection
+   - Each day, Fleet Manager records their payment
+
+---
+
+### WORKFLOW 2: Record daily payments
+
+**Who does this:** Fleet Manager, Finance Manager, or Admin  
+**When:** Every day — before or after the 9 PM deadline
+
+1. Vehicle Report → Daily Collection
+2. At the top: see today's summary (total collected / total expected / collection rate %)
+3. For each driver in the list:
+   - **Status = NOT_RECORDED**: hasn't been processed yet
+   - **Status = PAID**: already fully paid
+4. Click **Record** next to a driver
+5. Enter:
+   - Amount received (pre-filled with their daily rate)
+   - Via Mobile Money: (amount received on phone)
+   - Via Cash: (amount received in hand)
+   - Notes (optional)
+6. Click Save
+7. Driver's status updates to PAID, PARTIAL, or DEBT automatically:
+   - Paid = amount ≥ daily rate
+   - Partial = 0 < amount < daily rate
+   - Debt = amount = 0
+
+**At end of day:**
+- Any driver still NOT_RECORDED → click **Mark all as Debt**
+- Their debt accumulates in their `totalDebt` balance
+- Next time they pay more than their daily rate, the extra goes to covering past debt
+
+---
+
+### WORKFLOW 3: Who hasn't paid — tracking unpaid drivers
+
+**Who does this:** Fleet Manager or Admin  
+**Where:** Vehicle Report → Daily Collection
+
+**Visual tracking:**
+- 🔴 Red badge = **DEBT** (didn't pay today)
+- ⚫ Gray badge = **NOT_RECORDED** (not yet processed)
+- 🟡 Yellow badge = **PARTIAL** (paid some but not all)
+- 🟢 Green badge = **PAID** (fully paid)
+
+**See total debt per driver:**
+- Vehicle Report → find driver → their row shows **Debt: RWF X,XXX**
+- Click driver name → scroll down → Payment History tab → see every unpaid day
+
+**List of all debtors:**
+- Ask ARTIC AI: "which drivers have debt?" → it lists everyone with outstanding balance
+- Or: Vehicle Report → filter by status = DEBT
+
+---
+
+### WORKFLOW 4: Generate daily/weekly/monthly/yearly reports
+
+**Who does this:** Fleet Manager, Finance Manager, or Admin
+
+#### Daily report (AUTOEARN format — matches your AUTOEARN BY VALQUOR DAILY REPORT doc):
+1. Vehicle Report → Daily Report
+2. Choose date (default = today)
+3. Report shows:
+   - Each driver: expected / paid / difference / method (phone / cash)
+   - Garage expenses for the day
+   - Traffic fines for the day
+   - Total collected, total expected, net
+4. Click **Print** → formatted for A4, ready to sign
+5. Click **Download Excel** → saves .xlsx file (3 sheets)
+
+#### Weekly report (FABU format — matches your FABU.xlsx):
+1. Vehicle Report → Vehicle Reports
 2. Set Period = **Weekly**
-3. Choose date range (e.g. 1 Dec – 31 Dec)
+3. Set date range (e.g. 01 Dec – 31 Dec)
 4. Data groups by week automatically
-5. Download Excel
+5. Download Excel → 5 sheets (Summary, By Driver, By Date, Garage, Fines)
 
-### Monthly report:
+#### Monthly report:
 1. Same page, Period = **Monthly**
 2. Data groups by month
-3. Download Excel → matches FABU.xlsx format (5 sheets)
+3. Download Excel
 
-### Custom date range:
+#### Custom date range (any period):
 1. Same page
-2. Enter **From** and **To** dates manually
-3. Works for any range: 1 week, 1 month, 1 year, any period
+2. Enter From and To dates manually — works for 1 week, 1 month, 1 year, any range
+3. Download Excel or CSV
 
-### What each Excel report contains (FABU format):
-- **Sheet 1 — Summary**: total collected, expected, collection rate, net profit after expenses
-- **Sheet 2 — By Driver**: each driver's total paid, expected, debt, days active
-- **Sheet 3 — By Date**: daily breakdown with running totals
-- **Sheet 4 — Garage**: all maintenance/repair expenses in the period
-- **Sheet 5 — Fines**: all traffic fines in the period
+#### Company-wide income report:
+1. Finance → Dashboard → see P&L, cash flow, monthly comparisons
+2. Finance → Vehicle Profitability → each vehicle's income, expenses, net
+3. Reports → Download Excel → full company financial summary
 
 ---
 
-## 8. HOW TO KNOW COMPANY INCOME
+### WORKFLOW 5: Track company income and profitability
 
-### Quick view — Finance Dashboard:
-**Finance** in sidebar (Admin / Finance Manager only)
-- Total income (all sources)
-- Total expenses
-- Net profit
-- This month vs last month comparison
-- Vehicle profitability breakdown
+**Who does this:** Admin or Finance Manager
 
-### Motorcycle fleet income specifically:
-**Vehicle Report → Daily Collection** → top KPI cards:
-- Today's collected amount
-- Today's expected amount
-- Collection rate %
-- Total outstanding debt
+**Daily income from motorcycle fleet:**
+- Vehicle Report → Daily Collection → top bar shows today's collected total
+- Compare to expected total → see collection rate
 
-### Income by vehicle (for investor reporting):
-**Finance → Vehicle Profitability**
-- Each vehicle shows: total income earned, total expenses, net
-- Click a vehicle → full history
+**Monthly total:**
+- Finance → Dashboard → This Month cards
+- Shows: Total Income, Total Expenses, Net Profit
 
-### Monthly statement for investors:
-**Finance → Payouts**
-- For each investor/vehicle owner:
-  - Total collected from their vehicle's driver
-  - Deduct: repairs, fines, company management fee
-  - Net payout = what investor receives
-- Create payout → investor sees it in their **/owner** portal
+**Per vehicle:**
+- Finance → Vehicle Profitability
+- Each vehicle shows: total collected from driver payments + rental income
+- Minus: garage expenses, fines, fuel
+- Net = what the vehicle actually earned
+
+**Investor payout calculation:**
+1. Finance → Vehicle Profitability → note vehicle net income
+2. Finance → Payouts → Create Payout
+3. Select: Investor (owner), vehicle, date range, amount (net income - management fee)
+4. Approve the payout → investor sees it in their portal
 
 ---
 
-## 9. VEHICLE HISTORY AND AUDIT TRAIL
+### WORKFLOW 6: Customer agreement (rental/hire-purchase)
 
-For any vehicle, you can see its full history:
+**Who does this:** Admin, Fleet Manager, Rental Manager, or Sales Agent
 
-1. **Vehicles** or **My Fleet** → click vehicle
-2. Click **History** button
+1. **Register customer** (if new):
+   - Customers → + Add Customer
+   - Fill: Name, Phone, Email, National ID, Address
+   - Save
 
-**Shows:**
-- Each driver who was assigned (with dates)
-- Expenses during each driver's period
-- Fines during each driver's period
-- When GPS was installed/removed
-- Status changes (ACTIVE → MAINTENANCE → ACTIVE)
+2. **Create agreement:**
+   - Agreements → Create Agreement
+   - Customer: select from list
+   - Vehicle: select available vehicle
+   - Contract type:
+     - `RENTAL_DAILY` — pay per day
+     - `RENTAL_WEEKLY` — pay per week
+     - `RENTAL_MONTHLY` — pay per month
+     - `HIRE_PURCHASE` — installment payments → customer eventually owns vehicle
+     - `LEASE` — long-term lease
+   - Amount per period (e.g. 50,000 RWF/month)
+   - Start and end dates
+   - Save → system assigns a contract number automatically
 
----
+3. **Record payments as customer pays:**
+   - Agreements → find agreement → Payments tab → + Record Payment
+   - Balance Due decreases with each payment
 
-## 10. CUSTOMER AGREEMENTS (Rental / Hire-Purchase)
-
-Customers who borrow vehicles follow a different flow from drivers:
-
-### Create a customer agreement:
-1. **Customers** → Add Customer (if new) → fill name, phone, email, national ID
-2. **Agreements** → Create Agreement
-3. Choose:
-   - **Customer** (from dropdown)
-   - **Vehicle** (from dropdown)
-   - **Contract type**: RENTAL_DAILY / RENTAL_MONTHLY / HIRE_PURCHASE / LEASE
-   - **Amount per period** and **currency**
-   - **Start date** and **end date**
-4. System generates agreement with contract number
-5. Customer signs → contract can be printed from Agreements page
-
-### Track customer payments:
-1. **Agreements** → find the agreement → click it
-2. **Payments tab** → record each payment received
-3. Balance due updates automatically
-
-### Customer self-service portal:
-If the customer has a login (VIEWER role):
-- They go to **/customer** after logging in
-- See all their active agreements
-- See what they've paid and what's due
-- Track their rented vehicle on the map (if GPS installed)
+4. **Customer self-service:**
+   - Give customer their login credentials
+   - They go to `/customer` → see their agreement, payment history, track vehicle
 
 ---
 
-## 11. THE FULL MONEY FLOW — HOW IT ALL CONNECTS
+### WORKFLOW 7: Investor / vehicle owner management
 
-```
-VERSEMENT DRIVER
-  pays daily to company
-        ↓
-Daily Payment recorded
-        ↓
-Company income increases
-        ↓
-Deduct: vehicle repairs + fines + fuel
-        ↓
-Net = what goes to investor (if investor-owned vehicle)
-        ↓
-OR: Net = company profit (if company-owned vehicle)
+**Who does this:** Admin (creates account), Finance Manager (creates payout)
 
+1. **Create investor account:**
+   - Users → + Add Member
+   - Role: VIEWER
+   - Give them login credentials
 
-SALARY DRIVER
-  Company pays driver monthly
-        ↓
-Company expense increases (salary)
-        ↓
-Driver operates vehicle → income comes from customers/fares
-        ↓
-Company net = trip income - driver salary - expenses
+2. **Link their vehicle:**
+   - Vehicles → click their vehicle → Edit
+   - Set Owner = investor's name
+   - Save
 
+3. **Assign VERSEMENT driver to their vehicle:**
+   - Vehicle Report → find driver → Assign Bike → enter vehicle plate
+   - Or: register new driver and set plate = investor's vehicle
 
-CUSTOMER
-  pays company for rental/hire-purchase
-        ↓
-Agreement payment recorded
-        ↓
-Company income increases
-        ↓
-Agreement balance decreases until fully paid
+4. **Driver pays daily → system tracks:**
+   - All daily payments for that vehicle are recorded
+   - Finance → Vehicle Profitability → shows income for investor's vehicle
 
+5. **Monthly payout to investor:**
+   - Finance → Payouts → Create Payout
+   - Owner: select investor
+   - Vehicle: their vehicle
+   - Amount: (income - expenses - management fee)
+   - Investor gets notified → sees payout in `/owner`
 
-INVESTOR
-  owns vehicle, gave it to company
-        ↓
-Company assigns VERSEMENT driver to that vehicle
-        ↓
-Driver pays daily → company collects
-        ↓
-Company deducts management fee + repairs + fines
-        ↓
-Remaining → payout to investor each month
-        ↓
-Investor sees all of this on /owner portal
-```
+6. **Investor logs in and sees:**
+   - My Vehicles → their vehicle(s) with income/expense/net
+   - Monthly statement with all numbers
+   - Any payouts sent to them
 
 ---
 
-## 12. QUICK REFERENCE — WHERE IS EVERYTHING?
+## PART 4 — WHO CAN DO WHAT — COMPLETE PERMISSION TABLE
 
-| I want to… | Go to… |
+| Action | SUPER_ADMIN | ADMIN | FLEET_MANAGER | FINANCE_MANAGER | HR_MANAGER | MECHANIC | COMPLIANCE | RENTAL_MANAGER | SALES_AGENT | AUDITOR | DRIVER | VIEWER |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| Approve companies | ✅ | — | — | — | — | — | — | — | — | — | — | — |
+| Create user accounts | — | ✅ | — | — | — | — | — | — | — | — | — | — |
+| Register vehicles | — | ✅ | ✅ | — | — | — | — | — | — | — | — | — |
+| Register drivers | — | ✅ | ✅ | — | — | — | — | — | — | — | — | — |
+| Assign bike to driver | — | ✅ | ✅ | — | — | — | — | — | — | — | — | — |
+| Record daily payment | — | ✅ | ✅ | ✅ | — | — | — | — | — | — | ✅ own | — |
+| Generate daily report | — | ✅ | ✅ | ✅ | — | — | — | — | — | — | — | — |
+| Generate weekly/monthly report | — | ✅ | ✅ | ✅ | — | — | — | — | — | ✅ read | — | — |
+| View driver contracts | — | ✅ | ✅ | — | — | — | — | — | — | ✅ read | — | — |
+| Print/generate contracts | — | ✅ | ✅ | — | — | — | — | — | — | — | — | — |
+| Edit driver rate / contract | — | ✅ | ✅ | — | — | — | — | — | — | — | — | — |
+| View finance dashboard | — | ✅ | — | ✅ | — | — | — | — | — | ✅ read | — | — |
+| Create customer agreements | — | ✅ | ✅ | ✅ | — | — | — | ✅ | ✅ | — | — | — |
+| Record customer payments | — | ✅ | ✅ | ✅ | — | — | — | ✅ | — | — | — | — |
+| Create investor payouts | — | ✅ | — | ✅ | — | — | — | — | — | — | — | — |
+| Manage workshop jobs | — | ✅ | ✅ | — | — | ✅ | — | — | — | — | — | — |
+| Verify documents | — | ✅ | ✅ | — | — | — | ✅ | — | — | — | — | — |
+| View staff / attendance | — | ✅ | — | — | ✅ | — | — | — | — | — | — | — |
+| View own vehicle earnings | — | — | — | — | — | — | — | — | — | — | — | ✅ |
+| View own contract | — | — | — | — | — | — | — | — | — | — | ✅ | ✅ |
+| Talk to ARTIC AI | — | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — |
+
+---
+
+## PART 5 — ARTIC AI — WHO USES IT AND WHAT THEY CAN ASK
+
+ARTIC AI appears as a **chat button (bottom right)** on every dashboard page.  
+It answers questions in **5 languages: English, Kinyarwanda, Français, Kiswahili, Arabic.**
+
+**Three modes (pick in chat header):**
+- **Simple** — built-in engine only (always works, fastest, uses your real database)
+- **Medium** — Ollama local LLM + built-in (deeper analysis, needs Ollama installed)
+- **High** — Anthropic Claude + Ollama + built-in (most capable, needs API key)
+
+**What each role asks the AI:**
+
+| Role | Good questions to ask |
 |---|---|
-| Register a vehicle | **Vehicles → + Add Vehicle** |
-| Register a motorcycle driver | **Vehicle Report → + Add Driver** |
-| Assign vehicle to driver | **Vehicle Report → [driver] → Assign Bike** |
-| Record daily payment | **Vehicle Report → Daily Collection** |
-| See who didn't pay today | **Vehicle Report → Daily Collection** (filter: DEBT/NOT_RECORDED) |
-| Generate daily report | **Vehicle Report → Daily Report → choose date → Print/Excel** |
-| Generate weekly/monthly report | **Vehicle Report → Vehicle Reports → set period** |
-| View driver contract | **Vehicle Report → Contracts → select driver** |
-| Edit driver rate/contract | **Vehicle Report → [driver name] → Edit** |
-| See driver payment history | **Vehicle Report → [driver name] → Payment History tab** |
-| Track company income | **Finance → Dashboard** |
-| See vehicle profitability | **Finance → Vehicle Profitability** |
-| Pay out investor | **Finance → Payouts** |
-| Investor views their vehicle | **/owner** (investor logs in) |
-| Create customer agreement | **Agreements → Create Agreement** |
-| Track customer payment | **Agreements → [agreement] → Payments** |
-| Customer views their contract | **/customer** (customer logs in) |
-| See vehicle full history | **Vehicles → [vehicle] → History** |
+| Admin | "Show finance summary" / "Which drivers have debt?" / "How many active vehicles?" |
+| Fleet Manager | "Show vehicles in maintenance" / "Who hasn't paid today?" / "List my fleet vehicles" |
+| Finance Manager | "Finance summary this month" / "Outstanding payments?" / "Show fuel expenses" |
+| Driver | "My vehicle status?" / "My payment today?" / "My contract details?" |
+| HR Manager | "How many drivers?" / "Driver license expiry soon?" |
+| All | "Imodoka zingahe zirakora?" (Kinyarwanda) / "كم عدد السيارات؟" (Arabic) |
+
+**AI also answers general questions:**
+- "Explain how GPS works"
+- "How do I improve driver payment rates?"
+- "What is preventive maintenance?"
+- "Calculate 6000 × 26" → "156,000"
+- "Muraho" → greets back in Kinyarwanda
+- "Uri inde?" → "Nitwa ARTIC AI..."
 
 ---
 
-## 13. PROMPTS ANSWERED — STATUS CHECK
+## PART 6 — LOGIN QUICK REFERENCE
 
-All major prompts from previous sessions have been implemented:
+All passwords: `Admin1234!`
 
-| Prompt | Status |
-|--------|--------|
-| AI widget — remove Ollama/API key messages | ✅ Done (commit 741e41b) |
-| AI mode selector Simple/Medium/High | ✅ Done |
-| File attachment picker (categorized like ChatGPT) | ✅ Done |
-| VERSEMENT vs SALARY driver distinction | ✅ Done — schema + UI + contract generator |
-| Auto-generate AMASEZERANO contract | ✅ Done — Vehicle Report → Contracts |
-| Auto-generate employment contract (SALARY) | ✅ Done — same page, Salary tab |
-| Differentiate customer vs driver contracts | ✅ Done — 3 tabs in contract generator |
-| Role-based sidebar — 13 roles, activeRole switching | ✅ Done (commit 0d9692a) |
-| Collapsible sidebar | ✅ Done (commit b7cfb47) |
-| Ctrl+K global search | ✅ Done |
-| Feature launcher (app grid) | ✅ Done |
-| Breadcrumbs | ✅ Done |
-| Platform page reads ?tab= from URL | ✅ Done (commit 3ce19bc) |
-| /moto → /vehicle-report redirect | ✅ Done (commit efb4cde) |
-| /invoices missing index page | ✅ Done |
-| /seller real data not hardcoded | ✅ Done |
-| AI real answers (not canned menu) | ✅ Done (commit e95935e) |
-| Draggable AI widget | ✅ Done |
-| Knowledge base integration | ✅ Done |
-| All logins verified | ✅ 8/8 confirmed working |
+| Who | Email or Phone | Role | Lands on |
+|---|---|---|---|
+| Platform Owner | `admin@artic.io` | SUPER_ADMIN | /platform |
+| Company Admin | `byiringirofabrice6@gmail.com` or `0797585826` | ADMIN | /dashboard |
+| Fleet Manager (David) | `david@testing.artic` or `0788001001` | FLEET_MANAGER | /my-fleet |
+| Fleet Manager (Jean) | `fleet@testing.artic` | FLEET_MANAGER | /my-fleet |
+| Finance Manager | `finance@testing.artic` | FINANCE_MANAGER | /finance |
+| Sales+Finance (Eric) | `eric@testing.artic` or `0788001005` | SALES_AGENT + FINANCE_MANAGER | role picker |
+| HR+Audit (Grace) | `grace@testing.artic` or `0788001002` | HR_MANAGER + AUDITOR | role picker |
+| Mechanic (Patrick) | phone `0788001003` | MECHANIC | /workshop |
+| Rental Manager (Agnes) | phone `0788001004` | RENTAL_MANAGER | /rentals |
+| Auditor (Ruth) | `ruth@testing.artic` | AUDITOR | /audit-view |
+| Driver (Uwera) | phone `0789101002` | DRIVER | /rider |
+| Driver (Kalisa) | `kalisa@testing.artic` or `0789101001` | DRIVER | /rider |
+| Investor/Owner (Alice) | `alice@testing.artic` or `0788001007` | VIEWER | /owner |
+
+**Multi-role login:** Eric and Grace have two roles each. After login, they see a **role picker screen** — click the role they want to work in. While working, they can switch by clicking their role badge in the top bar.
+
+---
+
+## PART 7 — QUICK REFERENCE TABLE — WHERE IS EVERYTHING?
+
+| I want to… | Go to… | Who can do it |
+|---|---|---|
+| Register a vehicle | Vehicles → + Add Vehicle | Admin, Fleet Manager |
+| Register a motorcycle driver | Vehicle Report → + Add Driver | Admin, Fleet Manager |
+| Assign bike to driver | Vehicle Report → [driver] → Assign Bike | Admin, Fleet Manager |
+| Record today's daily payment | Vehicle Report → Daily Collection → Record | Admin, Fleet Manager, Finance Manager |
+| See who hasn't paid today | Vehicle Report → Daily Collection (look for 🔴 DEBT or ⚫ NOT RECORDED) | Admin, Fleet Manager, Finance Manager |
+| Generate daily report (print/Excel) | Vehicle Report → Daily Report → choose date → Print or Excel | Admin, Fleet Manager, Finance Manager |
+| Generate weekly/monthly/yearly report | Vehicle Report → Vehicle Reports → set period → Excel | Admin, Fleet Manager, Finance Manager |
+| View/print driver contract | Vehicle Report → Contracts → choose tab → select driver → Print | Admin, Fleet Manager |
+| Edit driver rate or contract type | Vehicle Report → click driver name → Edit | Admin, Fleet Manager |
+| See driver full payment history | Vehicle Report → click driver name → Payment History tab | Admin, Fleet Manager, Finance Manager |
+| Track company total income | Finance → Dashboard | Admin, Finance Manager |
+| See which vehicle earns most | Finance → Vehicle Profitability | Admin, Finance Manager |
+| Pay out investor their share | Finance → Payouts → Create Payout | Admin, Finance Manager |
+| Create customer rental agreement | Agreements → Create Agreement | Admin, Fleet Manager, Finance Manager, Rental Manager, Sales Agent |
+| Track customer payment | Agreements → click agreement → Payments | Admin, Fleet Manager, Finance Manager, Rental Manager |
+| Investor view vehicle earnings | /owner (investor logs in themselves) | VIEWER (investor) |
+| Customer view their agreement | /customer (customer logs in themselves) | VIEWER (customer) |
+| See vehicle full history | Vehicles → click vehicle → History | Admin, Fleet Manager |
+| Approve a pending contract | Vehicle Report → Contracts → Pending tab → Approve | Admin only |
+| Check expiring documents | Compliance or Staff → Qualifications | Admin, Compliance Officer, HR Manager |
+| See all audit actions | Audit Log | Admin, Auditor |
 
 ---
 
