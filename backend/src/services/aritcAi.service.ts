@@ -300,6 +300,13 @@ const FLEET_DATA_PATTERNS = [
   /\b(imodoka|umushoferi|abashoferi|lisansi|mazutu|inkomoko|imyenda|amafaranga|ibyangombwa)\b/i,
   /\b(gari|magari|dereva|madereva|malipo|mafuta|madeni|matengenezo)\b/i,
   /\b(السيارة|المركبة|السائق|الوقود|المدفوعات|الديون|الصيانة)\b/i,
+  // Financial summary questions — common short forms
+  /\b(profit|loss|revenue|income|expenses|collected|outstanding|summary|statement|balance|net)\b/i,
+  /\b(inyungu|amafaranga|imari|ubwishyu|incamake|umwenda|isoko)\b/i,
+  // Follow-up / contextual questions that relate to fleet data
+  /\b(sure|really|correct|accurate|right|wrong|false|true|verify|confirm|check)\b/i,
+  /\b(why|how|when|where|who|what|show|tell|give|more|less|detail|explain|breakdown)\b.*\b(vehicle|driver|payment|debt|money|income|profit|fleet|report)\b/i,
+  /\b(generate|create|make|prepare|build|export|download)\b.*\b(report|excel|pdf|csv|document|invoice|statement)\b/i,
 ];
 
 const BUSINESS_AI_PATTERNS = [
@@ -308,10 +315,20 @@ const BUSINESS_AI_PATTERNS = [
   /\b(should I|what if|if we|when to|how to grow|how to improve|how to reduce|how can|what should)\b/i,
   /\b(gahunda|guteza imbere|ubucuruzi|inyungu|gutegura|kwagura|amafaranga y'ejo|ubushobozi)\b/i,
   /\b(muhtasari wa biashara|mpango wa biashara|ukuaji|faida|hasara)\b/i,
+  // Report generation requests
+  /\b(generate.*report|create.*report|prepare.*report|make.*report|build.*report)\b/i,
+  /\b(nkorera.*raporo|kora.*raporo|tegura.*raporo)\b/i,
 ];
 
 function routeRequest(prompt: string): 'FLEET_DATA' | 'BUSINESS_AI' | 'GENERAL_AI' {
-  const p = prompt.toLowerCase();
+  const p = prompt.toLowerCase().trim();
+
+  // Very short single-word or 2-word queries — route to FLEET_DATA for context-aware answers
+  const wordCount = p.split(/\s+/).filter(Boolean).length;
+  if (wordCount <= 3 && !/^(hi|hello|hey|muraho|bonjour|habari|مرحبا)\b/i.test(p)) {
+    // Short queries likely relate to fleet data the user has been discussing
+    return 'FLEET_DATA';
+  }
 
   // These are definitively general knowledge — override everything else
   const ALWAYS_GENERAL = [
@@ -326,17 +343,20 @@ function routeRequest(prompt: string): 'FLEET_DATA' | 'BUSINESS_AI' | 'GENERAL_A
     if (pattern.test(p)) return 'GENERAL_AI';
   }
 
-  // Check business AI patterns (before fleet data)
-  for (const pattern of BUSINESS_AI_PATTERNS) {
-    if (pattern.test(p)) return 'BUSINESS_AI';
-  }
-
-  // Check fleet data patterns
+  // Check fleet data patterns FIRST — these are always data questions
   for (const pattern of FLEET_DATA_PATTERNS) {
     if (pattern.test(p)) return 'FLEET_DATA';
   }
 
-  // Everything else → general AI (open-ended)
+  // Check business AI patterns
+  for (const pattern of BUSINESS_AI_PATTERNS) {
+    if (pattern.test(p)) return 'BUSINESS_AI';
+  }
+
+  // Everything else → still try FLEET_DATA since we have real data to show
+  // This ensures follow-up questions get a data-driven response
+  if (wordCount <= 10) return 'FLEET_DATA';
+
   return 'GENERAL_AI';
 }
 

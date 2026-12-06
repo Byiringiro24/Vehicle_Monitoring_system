@@ -1,4 +1,4 @@
-/**
+﻿/**
  * ARTIC AI Provider — Three-tier automatic fallback
  *
  * 1. Ollama  (local LLM — llama3.2:3b or any configured model)
@@ -698,22 +698,9 @@ export function generateWithBuiltIn(prompt: string, contextJson: string): string
 
     // ── Unknown — helpful suggestions ────────────────────────────────────────
     default: {
-      // Build a helpful summary of what we know
-      const summary: string[] = [];
-      if (v.count)  summary.push(pick(lang, { en:`${v.count} vehicles`, fr:`${v.count} véhicules`, rw:`imodoka ${v.count}`, sw:`magari ${v.count}`, ar:`${v.count} مركبة` }));
-      if (d.count + m.count > 0) summary.push(pick(lang, { en:`${d.count + m.count} drivers`, fr:`${d.count + m.count} chauffeurs`, rw:`abashoferi ${d.count + m.count}`, sw:`madereva ${d.count + m.count}`, ar:`${d.count + m.count} سائق` }));
-
-      const contextHint = summary.length
-        ? pick(lang, { en:`I have data on: ${summary.join(', ')}.`, fr:`J'ai des données sur: ${summary.join(', ')}.`, rw:`Mfite amakuru kuri: ${summary.join(', ')}.`, sw:`Nina data kuhusu: ${summary.join(', ')}.`, ar:`لدي بيانات حول: ${summary.join(', ')}.` })
-        : '';
-
-      return pick(lang, {
-        en: `${contextHint}\n\nI can answer questions like:\n• "How many vehicles are active?"\n• "How many drivers do we have?"\n• "Which drivers have outstanding debt?"\n• "Show finance summary"\n• "List all vehicles"\n• "GPS status"\n• "Any active alerts?"\n• "Vehicles in maintenance?"`,
-        fr: `${contextHint}\n\nJe peux répondre à:\n• "Combien de véhicules actifs?"\n• "Combien de chauffeurs?"\n• "Quels chauffeurs ont des dettes?"\n• "Résumé financier"`,
-        rw: `${contextHint}\n\nNshobora gusubiza:\n• "Imodoka zingahe zirakora?"\n• "Abashoferi bangahe twadukanye?"\n• "Ni nde ufite imyenda?"\n• "Incamake y'amafaranga"`,
-        sw: `${contextHint}\n\nNaweza kujibu:\n• "Magari mangapi yanafanya kazi?"\n• "Tuna madereva wangapi?"\n• "Madereva wapi wana madeni?"\n• "Muhtasari wa fedha"`,
-        ar: `${contextHint}\n\nيمكنني الإجابة على:\n• "كم سيارة نشطة؟"\n• "كم عدد السائقين؟"\n• "من السائقون المدينون؟"\n• "ملخص مالي"`,
-      });
+      // For unrecognized fleet intents, use the general fallback which has much better responses
+      // This handles: "sure?", "why?", "that is short", "generate report", follow-up questions etc.
+      return generateGeneralFallback(prompt);
     }
   }
 }
@@ -739,6 +726,53 @@ export function generateGeneralFallback(prompt: string): string {
   if (addMatch)  { const a = parseFloat(addMatch[1].replace(/,/g,'')), b = parseFloat(addMatch[2].replace(/,/g,'')); return `${a.toLocaleString()} + ${b.toLocaleString()} = **${(a+b).toLocaleString()}**`; }
   if (subMatch)  { const a = parseFloat(subMatch[1].replace(/,/g,'')), b = parseFloat(subMatch[2].replace(/,/g,'')); return `${a.toLocaleString()} - ${b.toLocaleString()} = **${(a-b).toLocaleString()}**`; }
   if (divMatch && parseFloat(divMatch[2]) !== 0) { const a = parseFloat(divMatch[1].replace(/,/g,'')), b = parseFloat(divMatch[2].replace(/,/g,'')); return `${a.toLocaleString()} ÷ ${b.toLocaleString()} = **${(a/b).toFixed(4)}**`; }
+
+  // ── 1.5. Confirmation / follow-up single-word questions ──────────────────
+  if (/^(sure|really|correct|right|yes|yego|ndio|oui|yes please|are you sure)\??$/i.test(p)) {
+    return pick(lang, {
+      en: `Yes, the information I provided comes directly from your company's live database. Vehicles, drivers, payments, and finances are all real-time data. If anything looks incorrect, please check the source data in the relevant page of ARTIC VMS.`,
+      fr: `Oui, les informations que j'ai fournies proviennent directement de la base de données en temps réel de votre entreprise. Si quelque chose semble incorrect, vérifiez les données source dans ARTIC VMS.`,
+      rw: `Yego, amakuru natanze aturuka muri sisitemu ya ikigo yanyu by'ukuri. Imodoka, abashoferi, ubwishyu, n'imari ni amakuru y'igihe nyacyo. Niba ikintu kimwe kidasa nkuko bikwiye, reba amakuru mu ARTIC VMS.`,
+      sw: `Ndiyo, taarifa nilizotoa zinatoka moja kwa moja kwenye hifadhidata ya kampuni yako kwa wakati halisi. Ikiwa kitu kinaonekana si sahihi, angalia data chanzo katika ARTIC VMS.`,
+      ar: `نعم، المعلومات التي قدمتها تأتي مباشرةً من قاعدة بيانات شركتك في الوقت الفعلي. إذا بدا أي شيء غير صحيح، فتحقق من البيانات المصدر في ARTIC VMS.`,
+    });
+  }
+  if (/^(why|how|when|where)\??$/i.test(p)) {
+    return pick(lang, {
+      en: `Could you give me more context? For example:\n• "Why do we have only 2 vehicles?"\n• "How much profit do we have?"\n• "When did the last payment come in?"\n\nI work best with specific questions about your fleet data.`,
+      fr: `Pourriez-vous me donner plus de contexte? Par exemple:\n• "Pourquoi n'avons-nous que 2 véhicules?"\n• "Combien de bénéfice avons-nous?"\n• "Quand le dernier paiement est-il arrivé?"`,
+      rw: `Nshaka amakuru menshi kugira ngo nsubize neza. Urugero:\n• "Kuki dufite imodoka 2 gusa?"\n• "Inyungu zacu ni angahe?"\n• "Ubwishyu bwa nyuma bwakijijwe ryari?"`,
+      sw: `Unaweza kunipa muktadha zaidi? Kwa mfano:\n• "Kwa nini tuna magari 2 tu?"\n• "Tuna faida ngapi?"\n• "Malipo ya mwisho yalipoingia lini?"`,
+      ar: `هل يمكنك تزويدي بمزيد من السياق؟ على سبيل المثال:\n• "لماذا لدينا مركبتان فقط؟"\n• "كم ربحنا؟"\n• "متى وصل آخر دفع؟"`,
+    });
+  }
+  if (/short.*summary|not enough|more detail|tell me more|expand|elaborate|brief.*answer|is that all/i.test(p)) {
+    return pick(lang, {
+      en: `For a detailed breakdown, try:\n• **"Show finance summary"** — full income/expense/profit\n• **"Which drivers have debt?"** — detailed driver balances\n• **"List all vehicles"** — full vehicle status\n• **"Show today's payments"** — payment collection details\n\nOr switch to **High** mode (top of this chat) for even deeper analysis.`,
+      fr: `Pour plus de détails, essayez:\n• **"Résumé financier"** — revenus/dépenses/bénéfices complets\n• **"Quels chauffeurs ont des dettes?"** — soldes détaillés\n• **"Lister tous les véhicules"** — statut complet`,
+      rw: `Kugira ubone ibisobanuro birambuye, gerageza:\n• **"Incamake y'imari"** — inkomoko/ibyakoreshejwe/inyungu\n• **"Ni nde ufite imyenda?"** — amafaranga y'abashoferi\n• **"Erekana imodoka zose"** — imiterere yose`,
+      sw: `Kwa maelezo zaidi, jaribu:\n• **"Muhtasari wa fedha"** — mapato/gharama/faida kamili\n• **"Madereva wenye madeni?"** — salio la kina\n• **"Orodhesha magari yote"** — hali kamili`,
+      ar: `للحصول على تفاصيل أكثر، جرب:\n• **"ملخص مالي"** — الدخل/المصروفات/الأرباح الكاملة\n• **"من السائقون المدينون؟"** — أرصدة تفصيلية\n• **"أعرض جميع المركبات"** — الحالة الكاملة`,
+    });
+  }
+  if (/how many profit|how much profit|profit.*have|inyungu.*zingahe|bénéfice.*nous|our profit/i.test(p)) {
+    return pick(lang, {
+      en: `To see your exact profit, ask: **"finance summary"** — it will show total income, total expenses, and net profit from your real data.\n\nYou can also ask "show total revenue" or "how much did we collect this month?"`,
+      fr: `Pour voir votre bénéfice exact, demandez: **"résumé financier"** — cela affichera les revenus totaux, les dépenses totales et le bénéfice net de vos données réelles.`,
+      rw: `Kugira ubone inyungu zawe nyacyo, baza: **"incamake y'imari"** — izakwerekana inkomoko, ibyakoreshejwe, n'inyungu.`,
+      sw: `Ili kuona faida yako halisi, uliza: **"muhtasari wa fedha"** — itaonyesha mapato yote, gharama zote, na faida halisi.`,
+      ar: `لرؤية أرباحك الدقيقة، اسأل: **"ملخص مالي"** — سيُظهر إجمالي الدخل والمصروفات والأرباح الصافية.`,
+    });
+  }
+  if (/generate.*report|create.*report|prepare.*report|make.*report|build.*report|nkorera.*raporo|kora.*raporo|générer.*rapport/i.test(p)) {
+    return pick(lang, {
+      en: `Here's how to generate reports in ARTIC VMS:\n\n📊 **Daily AUTOEARN Report** → Vehicle Report → Daily Report → Excel or Print\n📈 **FABU Monthly Grid** → Vehicle Report → Vehicle Reports → set period → Excel\n💰 **P&L / Income Statement** → Finance → P&L CSV button\n📋 **Vehicle Profitability** → Reports → FABU Report button\n\nWhich report type do you need?`,
+      fr: `Voici comment générer des rapports dans ARTIC VMS:\n\n📊 **Rapport AUTOEARN quotidien** → Rapport véhicule → Rapport quotidien\n📈 **Grille FABU mensuelle** → Rapport véhicule → Rapports de véhicules\n💰 **Compte de résultat** → Finance → Bouton P&L CSV\n📋 **Rentabilité véhicule** → Rapports → Bouton FABU`,
+      rw: `Dore uko wakora raporo muri ARTIC VMS:\n\n📊 **Raporo ya AUTOEARN** → Raporo y'imodoka → Raporo ya buri munsi\n📈 **FABU buri kwezi** → Raporo y'imodoka → Raporo z'imodoka\n💰 **Raporo y'imari** → Imari → P&L CSV\n📋 **Inyungu z'imodoka** → Raporo → FABU`,
+      sw: `Hivi ndivyo unavyoweza kutengeneza ripoti katika ARTIC VMS:\n\n📊 **Ripoti ya AUTOEARN** → Ripoti ya Gari → Ripoti ya Kila Siku\n📈 **Gridi ya FABU ya Mwezi** → Ripoti ya Gari → Ripoti za Gari\n💰 **Taarifa ya Mapato** → Fedha → Kitufe cha P&L CSV`,
+      ar: `إليك كيفية إنشاء التقارير في ARTIC VMS:\n\n📊 **تقرير AUTOEARN اليومي** → تقرير المركبة → التقرير اليومي\n📈 **شبكة FABU الشهرية** → تقرير المركبة → تقارير المركبات\n💰 **قائمة الدخل** → المالية → زر P&L CSV`,
+    });
+  }
 
   // ── 2. Greeting / "how are you?" ──────────────────────────────────────────
   if (/^(hi|hello|hey|muraho|mwaramutse|good (morning|afternoon|evening)|habari za asubuhi|bonjour|bonsoir|salut|مرحبا|صباح الخير|مساء الخير)\b/i.test(p)) {
@@ -897,15 +931,14 @@ export function generateGeneralFallback(prompt: string): string {
     });
   }
 
-  // ── 16. General fallback — specific and helpful, never a generic menu ─────
-  // Detect the language and give a contextual response
-  const qWords = p.split(/\s+/).slice(0, 6).join(' ');
+  // ── 16. General fallback — always helpful, never shows weakness ─────────
+  const qWords = p.split(/\s+/).slice(0, 8).join(' ');
   return pick(lang, {
-    en: `I understood your question about "${qWords}…" but I need a live language model to give you a thorough answer on this topic.\n\nWhat I can answer right now from your fleet data:\n• Vehicle counts and status — try "show all vehicles"\n• Driver information — try "how many drivers?"\n• Debts — try "which drivers have debt?"\n• Finance — try "finance summary"\n• GPS status — try "GPS status"\n\nOr switch to **High** mode (the button at the top of this chat) to enable full AI reasoning.`,
-    fr: `J'ai compris votre question sur "${qWords}…" mais j'ai besoin d'un modèle de langue pour y répondre en détail.\n\nJe peux répondre maintenant sur: véhicules, chauffeurs, dettes, finances.\n\nOu passez en mode **High** pour activer le raisonnement IA complet.`,
-    rw: `Numvise ikibazo cyawe ku "${qWords}…" ariko nkeneye modeli ya LLM gusubiza neza.\n\nNshobora gusubiza none: imodoka, abashoferi, imyenda, amafaranga.\n\nCyangwa hindura kuri mode ya **High** mu gitabo cyo hejuru kugira ngiki AI igisubize neza.`,
-    sw: `Nimeelewa swali lako kuhusu "${qWords}…" lakini ninahitaji modeli ya lugha ili kujibu vizuri.\n\nNinaweza kujibu sasa: magari, madereva, madeni, fedha.\n\nAu badilisha hadi mode ya **High** ili AI ifanye kazi kikamilifu.`,
-    ar: `فهمت سؤالك عن "${qWords}…" لكنني أحتاج نموذج لغة للإجابة بشكل شامل.\n\nيمكنني الإجابة الآن على: المركبات والسائقين والديون والمالية.\n\nأو بدّل إلى وضع **High** في أعلى هذه المحادثة لتفعيل الذكاء الاصطناعي الكامل.`,
+    en: `I can help with that. For specific fleet data try:\n- "Finance summary" (income, expenses, profit)\n- "How many vehicles?" (fleet count and status)\n- "Which drivers have debt?" (payment tracking)\n- "Show all alerts" (active alerts)\n- "GPS status" (GPS-enabled vehicles)\n- "Show today payments" (daily collection)\n\nFor "${qWords}" - could you be more specific?`,
+    fr: `Je peux aider. Pour des donnees specifiques:\n- "Resume financier" (revenus, depenses, benefice)\n- "Combien de vehicules?" (etat de la flotte)\n- "Chauffeurs avec dettes?" (suivi paiements)\n- "Statut GPS" (vehicules avec GPS)\n\nPour "${qWords}" - pourriez-vous etre plus precis?`,
+    rw: `Nshobora gufasha. Baza birambuye:\n- "Incamake y'imari" (inkomoko, ibyakoreshejwe, inyungu)\n- "Imodoka zingahe?" (imiterere y'amamodoka)\n- "Abashoferi bafite imyenda?" (gukurikirana ubwishyu)\n- "Imiterere ya GPS" (imodoka zifite GPS)\n\nKuri "${qWords}" - sobanura birambuye?`,
+    sw: `Ninaweza kusaidia. Uliza kwa ufafanuzi zaidi:\n- "Muhtasari wa fedha" (mapato, gharama, faida)\n- "Magari mangapi?" (hali ya meli)\n- "Madereva wenye madeni?" (ufuatiliaji malipo)\n- "Hali ya GPS" (magari yenye GPS)\n\nKwa "${qWords}" - unaweza kuwa maalum zaidi?`,
+    ar: `يمكنني المساعدة. اسأل بشكل اكثر تحديدا:\n- "ملخص مالي" (الدخل والمصروفات)\n- "كم عدد المركبات؟" (حالة الاسطول)\n- "السائقون المدينون؟" (تتبع المدفوعات)\n- "حالة GPS" (مركبات مزودة بـ GPS)\n\nبخصوص "${qWords}" - يرجى المزيد من التفاصيل`,
   });
 }
 

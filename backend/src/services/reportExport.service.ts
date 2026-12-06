@@ -66,6 +66,7 @@ interface OrgBranding {
   navyMid: string;
   blue: string;
   red: string;
+  emerald: string;
   slate: string;
   zebra: string;
   border: string;
@@ -86,6 +87,7 @@ const DEFAULT: OrgBranding = {
   navyMid: '1E3A5F',
   blue:    '0284C7',
   red:     'DC2626',
+  emerald: '059669',
   slate:   'F8FAFC',
   zebra:   'F1F5F9',
   border:  'CBD5E1',
@@ -123,12 +125,37 @@ async function getOrgBranding(orgId: string): Promise<OrgBranding> {
     });
     if (!org) return DEFAULT;
 
-    // Local logo fallback
+    // Resolve logo — try local disk first (fastest + works offline)
     let logo: Buffer | null = null;
-    if (org.logoUrl) logo = await fetchLogoBuffer(org.logoUrl);
+    if (org.logoUrl) {
+      // logoUrl stored as '/uploads/logos/filename.png' — resolve to absolute disk path
+      const relPath = org.logoUrl.startsWith('/') ? org.logoUrl.slice(1) : org.logoUrl;
+      const diskPath = path.join(process.cwd(), relPath);
+      if (fs.existsSync(diskPath)) {
+        logo = fs.readFileSync(diskPath);
+      } else {
+        // Try direct URL fetch as fallback
+        logo = await fetchLogoBuffer(org.logoUrl).catch(() => null);
+      }
+    }
+    // Fallback: scan uploads/logos folder for org-{id}-logo.*
     if (!logo) {
-      const local = path.join(process.cwd(), 'public', 'logo.png');
-      if (fs.existsSync(local)) logo = fs.readFileSync(local);
+      const logoDir = path.join(process.cwd(), 'uploads', 'logos');
+      if (fs.existsSync(logoDir)) {
+        const files = fs.readdirSync(logoDir);
+        const orgFile = files.find(f => f.startsWith(`org-${orgId}-logo`));
+        if (orgFile) logo = fs.readFileSync(path.join(logoDir, orgFile));
+      }
+    }
+    // Final fallback: valquor system logo
+    if (!logo) {
+      const systemLogo = path.join(process.cwd(), 'uploads', 'logos', 'valquor-logo.png');
+      if (fs.existsSync(systemLogo)) logo = fs.readFileSync(systemLogo);
+    }
+    // Last resort: public/logo.png
+    if (!logo) {
+      const pubLogo = path.join(process.cwd(), 'public', 'logo.png');
+      if (fs.existsSync(pubLogo)) logo = fs.readFileSync(pubLogo);
     }
 
     return {
@@ -653,7 +680,7 @@ export async function generateVehicleProfitabilityExcel(orgId: string, from: str
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// 3.  INCOME STATEMENT CSV
+// 3.  INCOME STATEMENT — branded Excel + CSV
 // ═══════════════════════════════════════════════════════════════════════════
 export async function generateIncomeStatementCsv(orgId: string, from: string, to: string): Promise<string> {
   const B = await getOrgBranding(orgId);
@@ -666,14 +693,78 @@ export async function generateIncomeStatementCsv(orgId: string, from: string, to
   const gross    = revenue - expenses;
   const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
   return [
-    ['# ARTIC VMS Income Statement', '', '', '', '', '', ''],
-    [`# ${B.name}`, '', '', '', '', '', ''],
-    [`# Period: ${from} to ${to}`, '', '', '', '', '', ''],
+    [`# ${B.name} — Income Statement`, '', '', '', '', '', ''],
+    [`# ${B.address}  |  ${B.tin}  |  ${B.phone}`, '', '', '', '', '', ''],
+    [`# Period: ${fmtFull(from)} to ${fmtFull(to)}`, '', '', '', '', '', ''],
     [`# Generated: ${fmtTs()}`, '', '', '', '', '', ''],
     [],
-    ['From', 'To', 'Revenue', 'TotalExpenses', 'GrossProfit', 'NetProfit', 'Currency'],
-    [from, to, revenue, expenses, gross, gross, B.currency],
+    ['From', 'To', 'Revenue (RWF)', 'Total Expenses (RWF)', 'Gross Profit (RWF)', 'Net Profit (RWF)', 'Currency'],
+    [fmtShort(from), fmtShort(to), revenue, expenses, gross, gross, B.currency],
   ].map(r => r.map(esc).join(',')).join('\n');
+}
+
+export async function generateIncomeStatementExcel(orgId: string, from: string, to: string): Promise<Buffer> {
+  const B   = await getOrgBranding(orgId);
+  const ref = docRef('IST');
+  const period = `${fmtFull(from)} — ${fmtFull(to)}`;
+  const fromDate = new Date(from); const toDate = new Date(to);
+
+  const incAgg  = await prisma.cashFlow.aggregate({ where: { organizationId: orgId, date: { gte: fromDate, lte: toDate } }, _sum: { amount: true } });
+  const expAgg  = await prisma.vehicleExpense.aggregate({ where: { organizationId: orgId, date: { gte: fromDate, lte: toDate } }, _sum: { amount: true } });
+  const motoInc = await (prisma.dailyPayment as any).aggregate({ where: { organizationId: orgId, date: { gte: fromDate, lte: toDate } }, _sum: { paidAmount: true } });
+  const revenue  = (incAgg._sum.amount ?? 0) + (motoInc._sum?.paidAmount ?? 0);
+  const expenses = expAgg._sum.amount ?? 0;
+  const gross    = revenue - expenses;
+
+  const wb = new ExcelJS.Workbook();
+  wb.creator = B.name; wb.created = new Date();
+  addCoverSheet(wb, B, 'INCOME STATEMENT / PROFIT & LOSS', period, ref, 'ARTIC VMS System');
+
+  const ws1 = wb.addWorksheet('P&L Summary', { properties: { tabColor: { argb: `FF${B.emerald}` } } });
+  const h1  = ['Category', 'Amount (RWF)', 'Notes'];
+  applyBanner(ws1, wb, h1.length, B, 'INCOME STATEMENT — PROFIT & LOSS', period, ref);
+  applyColHeaders(ws1, 6, h1, B);
+
+  const rows1: (string|number|null)[][] = [
+    ['REVENUE', null, ''],
+    ['  Vehicle Rental & Agreements', incAgg._sum.amount ?? 0, 'From cash flow records'],
+    ['  Motorcycle Driver Versement', motoInc._sum?.paidAmount ?? 0, 'Daily collections'],
+    ['TOTAL REVENUE', revenue, ''],
+    ['', null, ''],
+    ['EXPENSES', null, ''],
+    ['  Vehicle Operating Expenses', expenses, 'Fuel, maintenance, insurance, fines'],
+    ['TOTAL EXPENSES', expenses, ''],
+    ['', null, ''],
+    ['GROSS PROFIT', gross, `Margin: ${revenue > 0 ? Math.round((gross/revenue)*100) : 0}%`],
+  ];
+  writeRows(ws1, 7, rows1, B, B.currency);
+  writeTotals(ws1, 7 + rows1.length + 1, ['NET PROFIT', gross, ''], B);
+  autoColWidths(ws1, [36, 18, 32]);
+
+  const expCats = await prisma.vehicleExpense.groupBy({
+    by: ['category'],
+    where: { organizationId: orgId, date: { gte: fromDate, lte: toDate } },
+    _sum: { amount: true },
+    orderBy: { _sum: { amount: 'desc' } },
+  });
+
+  const ws2 = wb.addWorksheet('Expense Breakdown', { properties: { tabColor: { argb: `FF${B.red}` } } });
+  const h2  = ['Expense Category', 'Amount (RWF)', '% of Total'];
+  applyBanner(ws2, wb, h2.length, B, 'EXPENSE BREAKDOWN', period, ref);
+  applyColHeaders(ws2, 6, h2, B);
+  addFreezeAndFilter(ws2, 6, h2.length);
+
+  const expRows = expCats.map(e => [
+    e.category.replace(/_/g, ' '),
+    e._sum.amount ?? 0,
+    expenses > 0 ? Math.round(((e._sum.amount ?? 0) / expenses) * 100) : 0,
+  ]);
+  writeRows(ws2, 7, expRows.length ? expRows : [['No expense records', 0, 0]], B, B.currency);
+  if (expRows.length) writeTotals(ws2, 7 + expRows.length + 1, ['TOTAL', expenses, 100], B);
+  autoColWidths(ws2, [30, 18, 14]);
+
+  const buf = await wb.xlsx.writeBuffer();
+  return Buffer.from(buf);
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

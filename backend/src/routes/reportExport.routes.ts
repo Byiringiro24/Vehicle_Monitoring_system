@@ -13,6 +13,7 @@ import {
   generateDailyCollectionExcel,
   generateVehicleProfitabilityExcel,
   generateIncomeStatementCsv,
+  generateIncomeStatementExcel,
   generateAmasezeranoDocx,
   generateInvestorAgreementDocx,
 } from '../services/reportExport.service';
@@ -56,16 +57,25 @@ router.get('/vehicle-profitability', async (req: any, res) => {
   }
 });
 
-// ── Income Statement CSV ──────────────────────────────────────────────────
+// ── Income Statement — branded Excel ─────────────────────────────────────
 router.get('/income-statement', async (req: any, res) => {
   try {
     const from  = (req.query.from as string) || (() => { const d = new Date(); d.setMonth(d.getMonth() - 1); return d.toISOString().slice(0,10); })();
     const to    = (req.query.to as string)   || today();
-    const csv   = await generateIncomeStatementCsv(req.user.organizationId, from, to);
-    const fname = `income-statement-${to}.csv`;
-    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    res.setHeader('Content-Disposition', `attachment; filename="${fname}"`);
-    res.send(csv);
+    const fmt   = (req.query.format as string || 'xlsx').toLowerCase();
+    const orgId = req.user.organizationId;
+
+    if (fmt === 'csv') {
+      const csv   = await generateIncomeStatementCsv(orgId, from, to);
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="income-statement-${to}.csv"`);
+      res.send(csv);
+    } else {
+      const buf   = await generateIncomeStatementExcel(orgId, from, to);
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.setHeader('Content-Disposition', `attachment; filename="income-statement-${to}.xlsx"`);
+      res.send(buf);
+    }
   } catch (err: any) {
     res.status(500).json({ error: 'Export failed' });
   }
