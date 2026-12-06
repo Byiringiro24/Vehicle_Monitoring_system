@@ -53,14 +53,20 @@ export default function ContractPage() {
     });
 
   async function exportPdf() {
-    const { jsPDF } = await import('jspdf');
-    const el = document.getElementById('contract-print');
-    if (!el) return;
-    const doc = new jsPDF({ unit: 'mm', format: 'a4' });
-    doc.html(el, {
-      callback: d => d.save(`contract-${driver?.firstName ?? 'driver'}-${contractDate}.pdf`),
-      x: 10, y: 10, width: 190, windowWidth: el.scrollWidth,
-    });
+    // Use the backend Word export instead — much better quality
+    try {
+      const { exportApi } = await import('@/lib/api');
+      const r = await exportApi.driverContract(selectedId);
+      const url = URL.createObjectURL(r.data);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `AMASEZERANO-${driver?.firstName ?? 'driver'}-${contractDate}.docx`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      // Fallback: print the HTML version
+      window.print();
+    }
   }
 
   return (
@@ -81,8 +87,8 @@ export default function ContractPage() {
             <Printer size={14}/> Print
           </button>
           <button onClick={exportPdf}
-            className="flex items-center gap-1.5 px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-sm font-medium rounded-xl transition">
-            <Download size={14}/> PDF
+            className="flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-xl transition">
+            <Download size={14}/> Word (.docx)
           </button>
         </div>
       </div>
@@ -183,10 +189,21 @@ export default function ContractPage() {
 
       <style jsx global>{`
         @media print {
+          @page { size: A4 portrait; margin: 15mm 20mm 20mm 20mm; }
           body * { visibility: hidden; }
           #contract-print, #contract-print * { visibility: visible; }
-          #contract-print { position: absolute; left: 0; top: 0; width: 100%; }
+          #contract-print {
+            position: fixed;
+            left: 0; top: 0;
+            width: 100%;
+            font-family: 'Times New Roman', serif;
+            font-size: 11pt;
+            color: #000;
+          }
           .no-print { display: none !important; }
+          h1, h2, h3 { page-break-after: avoid; }
+          p, li { orphans: 3; widows: 3; }
+          table { page-break-inside: avoid; }
         }
       `}</style>
     </div>

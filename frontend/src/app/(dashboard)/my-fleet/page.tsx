@@ -347,7 +347,7 @@ export default function MyFleetPage() {
   const classOptions  = Array.from(new Set(allVehicles.map(v => v.vehicleClass as string))).filter(Boolean);
 
   // ── Excel Export ─────────────────────────────────────────────────────────
-  const handleExcel = useCallback(() => {
+  const handleExcel = useCallback(async () => {
     const columns: ExportColumn[] = [
       { header: 'Fleet',          key: 'fleet',         width: 18 },
       { header: 'Plate',          key: 'plate',         width: 12 },
@@ -374,12 +374,28 @@ export default function MyFleetPage() {
       licenseClass: v.currentDriver?.licenseClass ?? '—',
       registered:  v.createdAt?.slice(0, 10) ?? '—',
     }));
-    exportExcel({
-      title:    'Fleet Vehicle-Driver Assignment',
-      subtitle: `${orgName} · Generated: ${new Date().toLocaleString()}`,
-      columns, rows, orgName, currency,
-      filename: 'fleet-assignment',
-    });
+
+    // Route to backend ExcelJS engine for professional output
+    try {
+      const { exportApi } = await import('@/lib/api');
+      const from = new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10);
+      const to   = new Date().toISOString().slice(0, 10);
+      const r = await exportApi.vehicleProfitability(from, to);
+      const url = URL.createObjectURL(r.data);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `fleet-report-${to}.xlsx`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      // Fallback to exportUtils if backend fails
+      exportExcel({
+        title:    'Fleet Vehicle-Driver Assignment',
+        subtitle: `${orgName} · Generated: ${new Date().toLocaleString()}`,
+        columns, rows, orgName, currency,
+        filename: 'fleet-assignment',
+      });
+    }
   }, [filtered, orgName, currency]);
 
   // ── PDF Export ────────────────────────────────────────────────────────────

@@ -700,57 +700,35 @@ export default function ReportsPage() {
     enabled:  tab === 'drivers',
   });
 
-  function exportCurrentTab() {
-    const title = TABS.find(t => t.id === tab)?.label ?? 'Report';
-
-    if (tab === 'summary') {
-      const today  = finData?.today  ?? {};
-      const month  = finData?.month  ?? {};
-      const sheets = [{
-        name: 'Financial Summary',
-        headers: ['Period', 'Income (RWF)', 'Expenses (RWF)', 'Profit (RWF)'],
-        rows: [
-          ['Today',      today.income ?? 0, today.expenses ?? 0, today.profit ?? 0],
-          ['This Month', month.income ?? 0, month.expenses ?? 0, month.profit ?? 0],
-        ] as (string | number)[][],
-      }];
-      exportToExcel(sheets, 'financial-summary', orgName, title, from, to);
-    }
-
-    if (tab === 'vehicles') {
-      const rows: (string | number)[][] = (profData?.data ?? []).map((v: any) => [
-        v.vehicle?.licensePlate ?? '',
-        v.vehicle?.name ?? '',
-        v.income ?? 0,
-        v.expenses ?? 0,
-        v.netProfit ?? 0,
-        v.margin ?? 0,
-      ]);
-      exportToExcel([{
-        name: 'Vehicle Profitability',
-        headers: ['Plate', 'Name', 'Income (RWF)', 'Expenses (RWF)', 'Net Profit (RWF)', 'Margin (%)'],
-        rows,
-      }], 'vehicle-profitability', orgName, title, from, to);
-    }
-
-    if (tab === 'drivers') {
-      const rows: (string | number)[][] = (driverData?.data ?? []).map((d: any) => [
-        d.driver?.user?.firstName + ' ' + d.driver?.user?.lastName,
-        d.amount ?? 0,
-        d.status ?? '',
-        d.paidDate ? format(new Date(d.paidDate), 'yyyy-MM-dd') : '',
-        d.month ?? '',
-        d.year ?? '',
-      ]);
-      exportToExcel([{
-        name: 'Driver Payments',
-        headers: ['Driver', 'Amount (RWF)', 'Status', 'Paid Date', 'Month', 'Year'],
-        rows,
-      }], 'driver-payments', orgName, title, from, to);
+  async function exportCurrentTab() {
+    // All tabs now route to the professional backend ExcelJS engine
+    try {
+      const { exportApi } = await import('@/lib/api');
+      if (tab === 'financial' || tab === 'summary') {
+        const r = await exportApi.incomeStatement(from, to);
+        const url = URL.createObjectURL(r.data);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `income-statement-${to}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+      } else {
+        // vehicles, fleet, drivers, daily — use FABU profitability report
+        const r = await exportApi.vehicleProfitability(from, to);
+        const url = URL.createObjectURL(r.data);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `report-${tab}-${from}-${to}.xlsx`;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+    } catch (err) {
+      console.error('[export]', err);
+      alert('Export failed — please try again');
     }
   }
 
-  const showExcelBtn = ['summary', 'vehicles', 'drivers'].includes(tab);
+  const showExcelBtn = ['summary', 'vehicles', 'drivers', 'fleet', 'financial'].includes(tab);
 
   return (
     <div className="space-y-5">
