@@ -1161,7 +1161,185 @@ export function generateGeneralFallback(prompt: string): string {
     });
   }
 
-  // ── 16. General fallback — always helpful, never shows weakness ─────────
+  // ══════════════════════════════════════════════════════════════════════════
+  // FINANCE & ACCOUNTING — 100+ questions from training bank (Parts 6+)
+  // ══════════════════════════════════════════════════════════════════════════
+
+  // ── Financial position / company performance ─────────────────────────────
+  if (/financial.*position|company.*performance|how.*company.*doing|ikigo.*imari|situation.*financière|hali.*fedha/i.test(p)) {
+    return pick(lang, {
+      en: `To see your company's financial position, ask me:\n\n• **"Finance summary"** — net profit/loss, total income vs expenses\n• **"Show finance this month"** — month-to-date performance\n• **"How much did we collect today?"** — daily collection summary\n• **"Which vehicles are generating losses?"** — per-vehicle profitability\n\nFor a full P&L report: Finance → Income Statement → Export Excel`,
+      fr: `Pour voir la situation financière de votre entreprise, demandez:\n• "Résumé financier" — bénéfice/perte net\n• "Finance ce mois" — performance mensuelle\n• Finance → Compte de résultat → Exporter Excel`,
+      rw: `Kugira ubone imari y'ikigo cyawe, baza:\n• "Incamake y'imari" — inyungu/igihombo\n• "Finance uku kwezi" — imikorere y'ukwezi\n• Finance → Income Statement → Excel`,
+      sw: `Ili kuona hali ya fedha ya kampuni yako, uliza:\n• "Muhtasari wa fedha" — faida/hasara\n• "Fedha mwezi huu" — utendaji wa mwezi\n• Fedha → Taarifa ya Mapato → Excel`,
+      ar: `لرؤية الوضع المالي لشركتك، اسأل:\n• "ملخص مالي" — صافي الربح/الخسارة\n• "المالية هذا الشهر" — الأداء الشهري\n• المالية ← قائمة الدخل ← تصدير Excel`,
+    });
+  }
+
+  // ── Accounts receivable / money customers owe ────────────────────────────
+  if (/accounts? receivable|money.*owe.*us|customers?.*owe|outstanding.*balance|overdue.*invoice|customer.*debt|abakiriya.*imyenda|créances?|madeni.*wateja/i.test(p)) {
+    return pick(lang, {
+      en: `**Accounts Receivable in ARTIC VMS:**\n\nTo see what customers owe your company:\n\n• Go to **Finance → Invoices** to see outstanding customer invoices\n• Filter by "Overdue" to see invoices past their due date\n• Click any customer to see their full payment history\n• Use **Reports → Customer Debt Ageing** for a full receivables report\n\nFor moto driver debts specifically: **Vehicle Report → Daily Collection** shows each driver's cumulative debt.\n\nAsk me: "Which drivers have debt?" for the full debt list from live data.`,
+      fr: `**Créances clients dans ARTIC VMS:**\n\nPour voir ce que les clients doivent:\n• Finance → Factures → filtrer par "En retard"\n• Rapports → Ancienneté des créances\n• Pour les dettes chauffeurs: Rapport véhicule → Collecte quotidienne`,
+      rw: `**Amafaranga abakiriya batanduye muri ARTIC VMS:**\n\n• Genda kuri Finance → Invoices → "Overdue"\n• Raporo → Customer Debt Ageing\n• Imyenda y'abashoferi: Vehicle Report → Daily Collection\n• Baza: "Ni abahe bashoferi bafite imyenda?"`,
+      sw: `**Madeni ya wateja katika ARTIC VMS:**\n\n• Nenda kwenye Fedha → Ankara → "Zilopendekezwa"\n• Ripoti → Umri wa Madeni ya Wateja\n• Madeni ya madereva: Ripoti ya Gari → Ukusanyaji wa Kila Siku`,
+      ar: `**الذمم المدينة في ARTIC VMS:**\n\n• اذهب إلى المالية ← الفواتير ← "متأخر"\n• التقارير ← تقادم الذمم المدينة\n• ديون السائقين: تقرير المركبة ← التحصيل اليومي`,
+    });
+  }
+
+  // ── Accounts payable / what company owes ────────────────────────────────
+  if (/accounts? payable|what.*we.*owe|money.*owe.*supplier|supplier.*invoice|supplier.*payment|abatanga.*imyenda|dettes? fournisseur/i.test(p)) {
+    return pick(lang, {
+      en: `**Accounts Payable in ARTIC VMS:**\n\nTo track what your company owes:\n\n• Go to **Finance → Expenses** to see all recorded expenses\n• Filter by supplier/vendor in the expense list\n• **Finance → Expenses → Export** gives you a full supplier payment history\n\nFor vehicle-related supplier payments (fuel, maintenance):\n• **Vehicle Report → Expenses** broken down by vehicle and category\n\n💡 Tip: Use expense categories (FUEL, MAINTENANCE, FINE, OTHER) to track different supplier types.`,
+      fr: `**Dettes fournisseurs dans ARTIC VMS:**\n\n• Finance → Dépenses — toutes les dépenses enregistrées\n• Filtrez par fournisseur/catégorie\n• Rapport véhicule → Dépenses pour les coûts par véhicule`,
+      rw: `**Amafaranga ikigo gitanduye muri ARTIC VMS:**\n\n• Finance → Expenses — ibyakoreshejwe byose\n• Shungura na categorie (FUEL, MAINTENANCE)\n• Vehicle Report → Expenses — amafaranga ya buri modoka`,
+      sw: `**Madeni ya wasambazaji katika ARTIC VMS:**\n\n• Fedha → Gharama — gharama zote zilizorekodiwa\n• Chuja kwa wasambazaji/aina\n• Ripoti ya Gari → Gharama kwa gharama kwa kila gari`,
+      ar: `**الذمم الدائنة في ARTIC VMS:**\n\n• المالية ← المصروفات — كل المصروفات المسجلة\n• قسّم حسب الموردين/الفئة\n• تقرير المركبة ← المصروفات للتكاليف حسب كل مركبة`,
+    });
+  }
+
+  // ── Cash flow questions ──────────────────────────────────────────────────
+  if (/cash.*flow|cash.*balance|cash.*position|liquidity|amafaranga.*bubiko|flux.*trésorerie|mtiririko.*fedha|تدفق.*نقدي/i.test(p)) {
+    return pick(lang, {
+      en: `**Cash Flow in ARTIC VMS:**\n\n📊 **Daily cash flow:**\n• Ask me: "how much did we collect today?" — live daily collection total\n• Ask me: "show today's payments" — payment-by-payment breakdown\n\n📈 **Monthly cash flow:**\n• Finance → Income Statement → shows all inflows (income) vs outflows (expenses)\n• Net cash = Total income − Total expenses\n\n📋 **Cash flow forecast:**\n• Based on your daily rate × number of active bikes × days remaining in month\n• Finance → Reports → Monthly Projection\n\n💡 **Formula:** Net cash flow = Σ(daily collections) − Σ(monthly expenses)`,
+      fr: `**Flux de trésorerie dans ARTIC VMS:**\n\n• Demandez: "combien avons-nous collecté aujourd'hui?" — recettes journalières\n• Finance → Compte de résultat — revenus vs dépenses\n• Flux net = Revenus totaux − Dépenses totales`,
+      rw: `**Amafaranga yinjira n'asohoka muri ARTIC VMS:**\n\n• Baza: "twinjije angahe uyu munsi?" — ubukusanyirize bwa buri munsi\n• Finance → Income Statement — inkomoko vs ibyakoreshejwe\n• Net cash = Inkomoko yose − Ibyakoreshejwe byose`,
+      sw: `**Mtiririko wa fedha katika ARTIC VMS:**\n\n• Uliza: "tulikusanya kiasi gani leo?" — ukusanyaji wa kila siku\n• Fedha → Taarifa ya Mapato — mapato vs gharama\n• Mtiririko wa fedha = Mapato yote − Gharama zote`,
+      ar: `**التدفق النقدي في ARTIC VMS:**\n\n• اسأل: "كم جمعنا اليوم؟" — مجموع التحصيل اليومي\n• المالية ← قائمة الدخل — الإيرادات مقابل المصروفات\n• صافي التدفق = إجمالي الدخل − إجمالي المصروفات`,
+    });
+  }
+
+  // ── Budget management ────────────────────────────────────────────────────
+  if (/budget|ingengo.*imari|ingengo.*y'imwaka|dépenses? prévues?|matumizi.*yaliyopangwa|ميزانية/i.test(p)) {
+    return pick(lang, {
+      en: `**Budget management in ARTIC VMS:**\n\nARTIC VMS tracks actual income and expenses. For budget comparison:\n\n1. **Set expected daily rates** in each driver's contract (this is your "budget")\n2. **AUTOEARN report** shows actual vs expected per driver daily\n3. **FABU report** shows actual vs expected per vehicle monthly\n4. **Income Statement** shows overall actual vs your financial targets\n\n📊 **Key budget ratios:**\n• Collection rate = Actual collected ÷ Expected × 100%\n• Expense ratio = Total expenses ÷ Total income × 100%\n• If expense ratio > 70% → profitability is at risk\n\n💡 Tip: Review the FABU report monthly to identify underperforming vehicles and adjust rates.`,
+      fr: `**Gestion budgétaire dans ARTIC VMS:**\n\nARTIC suit les revenus et dépenses réels. Pour la comparaison budgétaire:\n1. Taux quotidien attendu dans le contrat = votre "budget"\n2. Rapport AUTOEARN = réel vs attendu par chauffeur\n3. Rapport FABU = réel vs attendu par véhicule\n• Taux de collecte = Collecté ÷ Attendu × 100%`,
+      rw: `**Gucunga ingengo y'imari muri ARTIC VMS:**\n\nARTIC ikurikirana inkomoko n'ibyakoreshejwe nyacyo:\n1. Ikiguzi cy'umunsi mu amasezerano = "ingengo yawe"\n2. Raporo ya AUTOEARN = nyacyo vs iteganijwe ku mushoferi\n3. Raporo ya FABU = nyacyo vs iteganijwe ku imodoka\n• Igipimo cyo gukusanya = Yakiriwe ÷ Yateganijwe × 100%`,
+      sw: `**Usimamizi wa bajeti katika ARTIC VMS:**\n\nARTIC inafuatilia mapato na gharama halisi:\n1. Kiwango cha kila siku katika mkataba = "bajeti yako"\n2. Ripoti ya AUTOEARN = halisi vs inayotarajiwa kwa dereva\n3. Ripoti ya FABU = halisi vs inayotarajiwa kwa gari`,
+      ar: `**إدارة الميزانية في ARTIC VMS:**\n\nتتبع ARTIC الدخل والمصروفات الفعلية:\n1. المعدل اليومي المتوقع في العقد = "ميزانيتك"\n2. تقرير AUTOEARN = الفعلي مقابل المتوقع لكل سائق\n3. تقرير FABU = الفعلي مقابل المتوقع لكل مركبة`,
+    });
+  }
+
+  // ── Accounting / reconciliation ──────────────────────────────────────────
+  if (/reconcili|accounting|bank.*statement|audit.*trail|double.*entry|muhtasari.*benki|rapprochement|تسوية.*حسابات/i.test(p)) {
+    return pick(lang, {
+      en: `**Accounting & Reconciliation in ARTIC VMS:**\n\n📋 **What ARTIC records:**\n• Every daily payment (DailyPayment table) — timestamped\n• Every income entry (CashFlow table)\n• Every expense (VehicleExpense table)\n• Who created each record (userId + timestamp)\n\n🔍 **Reconciliation process:**\n1. Export the daily collection report (AUTOEARN) for the period\n2. Cross-check with actual cash collected from drivers\n3. Flag any mismatches in the notes field\n4. Finance manager reviews and approves each entry\n\n📌 **Audit trail:** Every record in ARTIC has: createdAt, updatedAt, and the userId of who created/modified it. Full history is in the database.\n\n💡 For bank reconciliation: Finance → Export → CSV → compare with your bank statement.`,
+      fr: `**Comptabilité et rapprochement dans ARTIC VMS:**\n\nARTIC enregistre chaque paiement avec horodatage et ID utilisateur. Pour le rapprochement:\n1. Exporter le rapport AUTOEARN (Excel)\n2. Comparer avec les encaissements réels\n3. Signaler les écarts\n4. Validation par le responsable financier`,
+      rw: `**Kuhuza ibaruramari muri ARTIC VMS:**\n\nARTIC ibika buri kwishyu hamwe n'itariki n'uwabyanditse:\n1. Sohora raporo ya AUTOEARN (Excel)\n2. Gereranya n'amafaranga yakiriwe nyacyo\n3. Garagaza amakosa\n4. Finance Manager ahite abyemeza`,
+      sw: `**Uhasibu na upatanisho katika ARTIC VMS:**\n\nARTIC inarekodia kila malipo na alama ya wakati:\n1. Hamisha ripoti ya AUTOEARN (Excel)\n2. Linganisha na pesa halisi zilizokusanywa\n3. Angazia tofauti\n4. Meneja wa fedha anapitisha`,
+      ar: `**المحاسبة والتسوية في ARTIC VMS:**\n\nتسجّل ARTIC كل دفعة مع طابع زمني ومعرف المستخدم:\n1. تصدير تقرير AUTOEARN (Excel)\n2. المقارنة مع النقد الفعلي المحصّل\n3. الإشارة إلى أي تناقضات\n4. مراجعة مدير المالية وموافقته`,
+    });
+  }
+
+  // ── Tax questions ────────────────────────────────────────────────────────
+  if (/\btax\b|taxation|imisoro|impôts?|ضريبة|kodi.*mapato|tva|vat|withholding/i.test(p)) {
+    return pick(lang, {
+      en: `**Tax & Compliance in Rwanda:**\n\n📋 **Key taxes for transport businesses:**\n• **VAT (TVA):** 18% on taxable goods/services. Registered if annual turnover > RWF 20M\n• **CIT (Corporate Income Tax):** 30% on net profit\n• **PAYE:** Tax deducted from employee salaries. Rate: 0–30% based on income band\n• **Withholding Tax:** 15% on payments to non-residents; 3–5% on some local services\n• **Motor Vehicle Tax:** Annual road tax per vehicle based on engine size\n\n🏛️ **Rwanda Revenue Authority (RRA):**\n• File VAT returns monthly (by 15th of following month)\n• File income tax annually (by 30 June)\n• Register at: www.rra.gov.rw\n\n📊 In ARTIC VMS: Finance → Export income/expense data → use for tax filing`,
+      fr: `**Fiscalité au Rwanda:**\n\n• TVA: 18% (si CA > RWF 20M)\n• Impôt sur les sociétés: 30% du bénéfice net\n• PAYE: impôt sur salaires (0-30%)\n• Taxe sur véhicule: annuelle par véhicule\n• RRA: www.rra.gov.rw — déclarations mensuelles TVA, annuelles IS`,
+      rw: `**Imisoro y'ubucuruzi bw'imodoka mu Rwanda:**\n\n• TVA: 18% (niba inkomoko irenze RWF 20M/umwaka)\n• Umusoro ku nyungu: 30% z'inyungu nyacyo\n• PAYE: umusoro w'abakozi\n• Umusoro w'imodoka: buri mwaka\n• RRA: www.rra.gov.rw — Tangaza buri kwezi (TVA), buri mwaka (IS)`,
+      sw: `**Kodi nchini Rwanda:**\n\n• VAT: 18% (ikiwa mauzo > RWF 20M)\n• Kodi ya kampuni: 30% ya faida halisi\n• PAYE: kodi ya mshahara wa wafanyakazi\n• Kodi ya gari: kila mwaka\n• RRA: www.rra.gov.rw`,
+      ar: `**الضرائب في رواندا:**\n\n• ضريبة القيمة المضافة: 18% (إذا تجاوز الإيراد 20 مليون فرنك)\n• ضريبة الشركات: 30% من صافي الربح\n• PAYE: ضريبة الرواتب\n• ضريبة المركبة: سنوية\n• RRA: www.rra.gov.rw`,
+    });
+  }
+
+  // ── Break-even analysis ───────────────────────────────────────────────────
+  if (/break.?even|when.*profit|how.*many.*to.*profit|profitability.*analysis|analyse.*rentabilité|uchambuzi.*faida/i.test(p)) {
+    return pick(lang, {
+      en: `**Break-even analysis for motorcycle fleet:**\n\n📐 **Formula:**\nBreak-even bikes = Fixed monthly costs ÷ (Daily rate − Daily variable cost)\n\n**Example:**\n• Fixed costs: RWF 500,000/month (rent, salaries, insurance)\n• Daily rate per bike: RWF 6,000\n• Daily variable cost: RWF 500 (maintenance reserve)\n• Net per bike per day: RWF 5,500\n• Monthly net per bike: RWF 5,500 × 25 days = RWF 137,500\n• Break-even bikes: 500,000 ÷ 137,500 = **4 bikes**\n\nAnything above 4 active bikes = profit.\n\nAsk me "finance summary" to see your actual numbers, then I can calculate your specific break-even.`,
+      fr: `**Analyse du seuil de rentabilité:**\n\nMotos pour l'équilibre = Coûts fixes mensuels ÷ (Taux journalier − Coût variable journalier)\n\nExemple: Coûts fixes 500 000 RWF ÷ (6 000 − 500 RWF × 25 jours) = 4 motos`,
+      rw: `**Ibaruramari ryo kumenya imodoka zingahe zigomba gukora:**\n\nFormule: Motos zigomba = Amafaranga ateganijwe ku kwezi ÷ (Ikiguzi ku munsi − Amafaranga ya maintenance)\n\nUrugero: 500 000 ÷ (6 000 − 500) × 25 = Moto 4 ntarengwa`,
+      sw: `**Uchambuzi wa usawa wa biashara:**\n\nFomula: Pikipiki zinazohitajika = Gharama za kudumu za mwezi ÷ (Kiwango cha kila siku − Gharama ya kila siku inayobadilika)\n\nMfano: 500 000 ÷ (6 000 − 500) × 25 = Pikipiki 4`,
+      ar: `**تحليل نقطة التعادل:**\n\nالمعادلة: الدراجات المطلوبة = التكاليف الثابتة الشهرية ÷ (المعدل اليومي − التكلفة المتغيرة اليومية)\n\nمثال: 500,000 ÷ (6,000 − 500) × 25 = 4 دراجات`,
+    });
+  }
+
+  // ── ROI / Return on investment ─────────────────────────────────────────────
+  if (/\b(roi|return on investment|payback period|investment.*return|ikiguzi.*cyasubijwe|retour.*investissement|faida.*uwekezaji)\b/i.test(p)) {
+    return pick(lang, {
+      en: `**ROI calculation for motorcycle fleet:**\n\n📐 **Formula:**\nROI = (Net annual profit ÷ Total investment) × 100%\n\n**Example:**\n• Motorcycle cost: RWF 1,500,000\n• Daily collection: RWF 6,000 × 25 days = RWF 150,000/month\n• Annual collection: RWF 1,800,000\n• Annual expenses (fuel, maintenance, insurance): RWF 400,000\n• Net annual profit: RWF 1,400,000\n• ROI = (1,400,000 ÷ 1,500,000) × 100% = **93%**\n• Payback period: 1,500,000 ÷ 150,000 = **10 months**\n\nAsk me "finance summary" for your actual figures, then I can calculate your real ROI.`,
+      fr: `**Calcul du ROI pour une flotte de motos:**\n\nROI = (Bénéfice net annuel ÷ Investissement total) × 100%\n\nExemple: (1 400 000 ÷ 1 500 000) × 100% = 93%\nDélai de récupération: 10 mois`,
+      rw: `**Ibaruramari ya ROI ku moto:**\n\nROI = (Inyungu y'umwaka ÷ Amafaranga yose yarishyuwe) × 100%\n\nUrugero: (1 400 000 ÷ 1 500 000) × 100% = 93%\nIgihe cyo gusubiza: amezi 10`,
+      sw: `**Hesabu ya ROI kwa meli ya pikipiki:**\n\nROI = (Faida halisi ya mwaka ÷ Uwekezaji wote) × 100%\n\nMfano: (1,400,000 ÷ 1,500,000) × 100% = 93%\nMuda wa kurudisha: miezi 10`,
+      ar: `**حساب العائد على الاستثمار:**\n\nعائد الاستثمار = (صافي الربح السنوي ÷ إجمالي الاستثمار) × 100%\n\nمثال: (1,400,000 ÷ 1,500,000) × 100% = 93%\nمدة الاسترداد: 10 أشهر`,
+    });
+  }
+
+  // ── Profit margin ─────────────────────────────────────────────────────────
+  if (/profit.*margin|net.*margin|gross.*profit|marge.*bénéfice|margin ya faida|هامش.*ربح/i.test(p)) {
+    return pick(lang, {
+      en: `**Profit margin calculations:**\n\n📐 **Formulas:**\n• Gross profit margin = (Revenue − COGS) ÷ Revenue × 100%\n• Net profit margin = Net profit ÷ Revenue × 100%\n• Operating margin = Operating profit ÷ Revenue × 100%\n\n**For motorcycle fleet business:**\n• Revenue = daily collections × active days\n• COGS = fuel + maintenance + insurance + GPS fees\n• Net profit = Revenue − all expenses\n\n**Industry benchmarks:**\n• Good net margin for moto taxi: 60–75%\n• Good net margin for cargo trucks: 15–25%\n• Good net margin for bus operations: 10–20%\n\nAsk me "finance summary" to calculate your actual margins.`,
+      fr: `**Calcul des marges bénéficiaires:**\n\nMarge brute = (Revenus − Charges directes) ÷ Revenus × 100%\nMarge nette = Bénéfice net ÷ Revenus × 100%\n\nRepères sectoriels: moto taxi 60-75%, camions 15-25%, bus 10-20%`,
+      rw: `**Ibaruramari y'inyungu:**\n\nMarge nette = Inyungu nyacyo ÷ Inkomoko yose × 100%\n\nInyungu nziza mu moto taxi: 60-75%\nInyungu nziza mu camion: 15-25%`,
+      sw: `**Hesabu ya faida:**\n\nFaida ya wavu = Faida halisi ÷ Mapato yote × 100%\n\nVigezo vizuri vya sekta: moto taxi 60-75%, malori 15-25%, mabasi 10-20%`,
+      ar: `**حسابات هامش الربح:**\n\nهامش الربح الصافي = صافي الربح ÷ إجمالي الإيرادات × 100%\n\nمعايير القطاع: سيارات أجرة 60-75%، شاحنات 15-25%، حافلات 10-20%`,
+    });
+  }
+
+  // ── Financial forecast / projection ──────────────────────────────────────
+  if (/forecast|projection|predict.*revenue|next.*month.*income|eje.*amafaranga|prévision.*revenus|utabiri.*mapato|توقع.*إيرادات/i.test(p)) {
+    return pick(lang, {
+      en: `**Revenue forecasting for fleet business:**\n\n📐 **Simple projection formula:**\nProjected monthly revenue = (Active bikes × Daily rate × Expected working days)\n\n**Example:**\n• Active bikes: 15\n• Daily rate: RWF 6,000\n• Working days this month: 25\n• Projected: 15 × 6,000 × 25 = **RWF 2,250,000**\n\n**Factors to adjust for:**\n• Historical collection rate (if drivers pay 90% reliably, × 0.9)\n• Seasonal variation (rainy season may reduce 10–15%)\n• Maintenance downtime (assume 1–2 bikes off road at any time)\n\n**3-month forecast:**\nAsk me "finance summary" to get your current figures, then I'll calculate forward projections.`,
+      fr: `**Prévision des revenus pour la flotte:**\n\nRevenu mensuel projeté = Motos actives × Taux journalier × Jours ouvrables\n\nExemple: 15 × 6 000 × 25 = 2 250 000 RWF\n\nAjustements: taux de collecte historique, variations saisonnières, temps d'arrêt maintenance`,
+      rw: `**Guteganiriza inkomoko y'amamodoka:**\n\nInkomoko yateganijwe = Moto zirakora × Ikiguzi ku munsi × Iminsi y'akazi\n\nUrugero: 15 × 6 000 × 25 = 2 250 000 RWF`,
+      sw: `**Utabiri wa mapato ya meli:**\n\nMapato yanayotarajiwa = Pikipiki zinazofanya kazi × Kiwango cha kila siku × Siku za kufanya kazi\n\nMfano: 15 × 6,000 × 25 = RWF 2,250,000`,
+      ar: `**التنبؤ بإيرادات الأسطول:**\n\nالإيرادات المتوقعة = الدراجات النشطة × المعدل اليومي × أيام العمل\n\nمثال: 15 × 6,000 × 25 = 2,250,000 فرنك`,
+    });
+  }
+
+  // ── Expense analysis / cost reduction ─────────────────────────────────────
+  if (/reduc.*cost|cut.*expense|decrease.*spending|cost.*reduction|save.*money|gabanya.*amafaranga|réduire.*dépenses|punguza.*gharama|تقليل.*تكاليف/i.test(p)) {
+    return pick(lang, {
+      en: `**Cost reduction strategies for fleet businesses:**\n\n⛽ **Fuel costs (usually 30–40% of expenses):**\n• Install GPS — reduces fuel theft and idling\n• Set daily fuel budgets per vehicle\n• Use fuel cards with transaction limits\n• Optimise routes with GPS telemetry\n\n🔧 **Maintenance costs:**\n• Preventive maintenance schedule (every 5,000 km)\n• Track all repair costs per vehicle — identify chronic repair vehicles\n• Retire vehicles with repair costs > 50% of their value\n\n💰 **Driver costs:**\n• Enforce daily collection targets — unpaid amounts are lost revenue\n• Review daily rates annually and adjust to market\n• Use AMASEZERANO contract to legally enforce payment\n\n📊 **In ARTIC VMS:**\n• Finance → Expenses → sort by amount to find your biggest costs\n• Vehicle Report → FABU → identify loss-making vehicles`,
+      fr: `**Réduction des coûts pour la flotte:**\n\n⛽ Carburant (30-40%): GPS, budget journalier, cartes carburant\n🔧 Maintenance: programme préventif, suivi des coûts par véhicule\n💰 Chauffeurs: faire respecter les objectifs de collecte\n📊 ARTIC VMS: Finance → Dépenses → trier par montant`,
+      rw: `**Kugabanya amafaranga mu imodoka:**\n\n⛽ Lisansi (30-40%): GPS, ingengo y'umunsi, carte y'isoko\n🔧 Maintenance: porogaramu, gukurikirana amafaranga ya buri modoka\n💰 Abashoferi: gusaba ikiguzi cy'umunsi\n📊 ARTIC VMS: Finance → Expenses → sobanukirwa nini bitwara amafaranga menshi`,
+      sw: `**Kupunguza gharama za meli:**\n\n⛽ Mafuta (30-40%): GPS, bajeti ya kila siku, kadi za mafuta\n🔧 Matengenezo: ratiba ya kuzuia, ufuatiliaji wa gharama\n💰 Madereva: kutekeleza malengo ya ukusanyaji\n📊 ARTIC VMS: Fedha → Gharama → panga kwa kiasi`,
+      ar: `**استراتيجيات خفض التكاليف:**\n\n⛽ الوقود (30-40%): GPS، ميزانية يومية، بطاقات وقود\n🔧 الصيانة: جدول وقائي، تتبع التكاليف\n💰 السائقون: إنفاذ أهداف التحصيل\n📊 ARTIC VMS: المالية ← المصروفات ← رتّب حسب المبلغ`,
+    });
+  }
+
+  // ── KPIs for transport business ───────────────────────────────────────────
+  if (/kpi|key.*performance|performance.*indicator|metriques?|vipimo.*utendaji|مؤشرات.*أداء/i.test(p)) {
+    return pick(lang, {
+      en: `**Key KPIs for a motorcycle transport business:**\n\n📊 **Daily KPIs:**\n• Collection rate = Collected ÷ Expected × 100% (target: >85%)\n• Active bike rate = Active bikes ÷ Total bikes × 100% (target: >80%)\n• Debt accumulation = New debt ÷ Expected × 100% (target: <15%)\n\n📈 **Monthly KPIs:**\n• Revenue per bike = Total monthly revenue ÷ Active bikes\n• Cost per km = Total expenses ÷ Total km driven\n• Net profit margin = Net profit ÷ Revenue × 100% (target: >50%)\n• Driver retention rate = Drivers kept ÷ Start count × 100%\n\n📋 **Vehicle KPIs:**\n• Revenue per vehicle per day\n• Maintenance cost per vehicle per month\n• Downtime rate = Days in maintenance ÷ Total days × 100%\n\nAll these are available in ARTIC VMS: **AUTOEARN** (daily), **FABU** (monthly).`,
+      fr: `**KPIs clés pour une flotte moto:**\n\nJournaliers: Taux de collecte (cible >85%), Taux de motos actives (>80%)\nMensuels: Revenu par moto, Coût par km, Marge nette (cible >50%)\nVéhicule: Revenu par jour, Coût maintenance, Taux d'immobilisation`,
+      rw: `**KPI z'ingenzi z'ubucuruzi bwa moto:**\n\nBuri munsi: Igipimo cyo gukusanya (>85%), Moto zirakora (>80%)\nBuri kwezi: Inkomoko ku moto, Amafaranga ku km, Inyungu (>50%)\nImodoka: Inkomoko ku munsi, Maintenance, Igihe gitari gukora`,
+      sw: `**KPI muhimu za biashara ya pikipiki:**\n\nKila siku: Kiwango cha ukusanyaji (>85%), Pikipiki zinazofanya kazi (>80%)\nKila mwezi: Mapato kwa pikipiki, Gharama kwa km, Faida (>50%)\nGari: Mapato kwa siku, Matengenezo, Kiwango cha kutofanya kazi`,
+      ar: `**مؤشرات الأداء الرئيسية لأعمال الدراجات:**\n\nيومية: معدل التحصيل (>85%)، معدل الدراجات النشطة (>80%)\nشهرية: الإيراد لكل دراجة، التكلفة لكل كم، هامش الربح (>50%)\nمركبة: الإيراد اليومي، تكلفة الصيانة، معدل التعطل`,
+    });
+  }
+
+  // ── Rwanda-specific business knowledge ────────────────────────────────────
+  if (/rwanda.*business|ikigo.*rwanda|start.*business.*rwanda|register.*company.*rwanda|rdb.*registration|sosiyete.*rwanda/i.test(p)) {
+    return pick(lang, {
+      en: `**Starting a business in Rwanda:**\n\n🏛️ **Registration (RDB — Rwanda Development Board):**\n• Online: www.rdb.rw → Business Registration\n• Documents: National ID, company name, nature of business, registered office\n• Cost: Free for Rwandan citizens\n• Time: 6 hours for basic registration\n• You receive: TIN (Tax Identification Number) + Certificate of Incorporation\n\n📋 **For transport companies:**\n• Register at RDB (company formation)\n• Get RURA licence for public passenger transport\n• Register vehicles at REMA and RNP (Rwanda National Police)\n• Enrol drivers in Rwanda Driving License system\n• Register for RSSB (social security) if employing staff\n\n💡 **Free zones:** Technology and manufacturing companies may qualify for tax holidays in Rwanda.`,
+      fr: `**Créer une entreprise au Rwanda:**\n\nEnregistrement au RDB (www.rdb.rw): gratuit pour citoyens rwandais, 6 heures.\nPour les sociétés de transport: licence RURA, enregistrement véhicules, permis chauffeurs, RSSB.`,
+      rw: `**Gutangira sosiyete mu Rwanda:**\n\nIyandikisho muri RDB (www.rdb.rw): ku baturage b'u Rwanda niriya, amasaha 6.\nKu masosiyete y'imodoka: uruhushya rwa RURA, kwandika imodoka, impushya z'abashoferi, RSSB.`,
+      sw: `**Kuanzisha biashara nchini Rwanda:**\n\nUsajili katika RDB (www.rdb.rw): bila malipo kwa raia wa Rwanda, masaa 6.\nKwa kampuni za usafiri: leseni ya RURA, usajili wa magari, leseni za madereva, RSSB.`,
+      ar: `**بدء عمل تجاري في رواندا:**\n\nالتسجيل في RDB (www.rdb.rw): مجاني للمواطنين، 6 ساعات.\nلشركات النقل: ترخيص RURA، تسجيل المركبات، رخص السائقين، RSSB.`,
+    });
+  }
+
+  // ── Exchange rate / currency ───────────────────────────────────────────────
+  if (/exchange rate|dollar.*franc|euro.*franc|usd.*rwf|currency.*convert|ihindurwa ry'amafaranga|taux.*change|kubadilisha.*fedha|سعر.*صرف/i.test(p)) {
+    return pick(lang, {
+      en: `**Rwanda Franc (RWF) exchange rates:**\n\nI don't have live exchange rates, but I can help you find them:\n\n• **National Bank of Rwanda (BNR):** www.bnr.rw → Markets → Exchange Rates (official daily rates)\n• **Google:** Search "USD to RWF" for real-time rate\n• **Oanda:** www.oanda.com for historical rates\n\n**Common reference rates (approximate — always check BNR for official):**\n• 1 USD ≈ 1,300–1,350 RWF (varies daily)\n• 1 EUR ≈ 1,400–1,450 RWF\n• 1 GBP ≈ 1,600–1,650 RWF\n• 1 KES (Kenya Shilling) ≈ 10–11 RWF\n\n💡 For ARTIC VMS reports: currency is set per organisation. Update in Settings → Organisation → Currency.`,
+      fr: `**Taux de change du franc rwandais:**\n\nTaux officiels: www.bnr.rw → Marchés → Taux de change\n1 USD ≈ 1 300-1 350 RWF | 1 EUR ≈ 1 400-1 450 RWF`,
+      rw: `**Ihindurwa ry'amafaranga y'u Rwanda:**\n\nAmasoko asanzwe: www.bnr.rw → Markets → Exchange Rates\n1 USD ≈ 1 300-1 350 RWF | 1 EUR ≈ 1 400-1 450 RWF`,
+      sw: `**Viwango vya kubadilisha fedha za Rwanda:**\n\nViwango rasmi: www.bnr.rw → Masoko → Viwango vya Kubadilisha\n1 USD ≈ RWF 1,300-1,350 | 1 EUR ≈ RWF 1,400-1,450`,
+      ar: `**أسعار صرف الفرنك الرواندي:**\n\nالأسعار الرسمية: www.bnr.rw → الأسواق → أسعار الصرف\n1 دولار ≈ 1,300-1,350 فرنك | 1 يورو ≈ 1,400-1,450 فرنك`,
+    });
+  }
+
+  // ── 300+ Training: User feedback / correction handling ───────────────────
+  if (/wrong|incorrect|not right|not accurate|bad answer|that.*wrong|answer.*bad|ubwunzi|réponse.*fausse|jibu.*baya|إجابة.*خاطئة/i.test(p)) {
+    return pick(lang, {
+      en: `I apologize that my previous answer was not accurate. 🙏\n\nTo correct me, you can:\n1. **Tell me the right answer:** "correct answer: [the right information]"\n2. **Teach me:** "learn this: [the correct fact]"\n3. **Give feedback:** Use the ⚠️ button below any message to flag it\n\nI'll save your correction and use it in all future responses for your organisation.\n\nWhat was incorrect and what should it have been?`,
+      fr: `Je m'excuse que ma réponse n'était pas exacte. 🙏\n\nPour me corriger:\n1. "Bonne réponse: [la bonne information]"\n2. "Apprenez ceci: [le fait correct]"\n3. Cliquez sur ⚠️ sous le message\n\nQu'est-ce qui était inexact et quelle est la bonne réponse?`,
+      rw: `Mbabarira ko igisubizo cyanjye kitari icyo. 🙏\n\nKugira unsungere:\n1. "Igisubizo nyacyo: [amakuru y'ukuri]"\n2. "Biga ibi: [amakuru y'ukuri]"\n3. Kanda ⚠️ munsi y'ubutumwa\n\nKi cyari gikoshe kandi gisubizo nyacyo ni iki?`,
+      sw: `Ninaomba msamaha kwa jibu langu lisilo sahihi. 🙏\n\nKunisahihisha:\n1. "Jibu sahihi: [taarifa sahihi]"\n2. "Jifunza hii: [ukweli sahihi]"\n3. Bonyeza ⚠️ chini ya ujumbe\n\nNini kilikuwa kibaya na jibu sahihi ni nini?`,
+      ar: `أعتذر على الإجابة غير الدقيقة. 🙏\n\nللتصحيح:\n1. "الجواب الصحيح: [المعلومة الصحيحة]"\n2. "تعلم هذا: [الحقيقة الصحيحة]"\n3. انقر ⚠️ أسفل أي رسالة\n\nما الخطأ وما هو الجواب الصحيح؟`,
+    });
+  }
   const qWords = p.split(/\s+/).slice(0, 8).join(' ');
   return pick(lang, {
     en: `I can help with that. For specific fleet data try:\n- "Finance summary" (income, expenses, profit)\n- "How many vehicles?" (fleet count and status)\n- "Which drivers have debt?" (payment tracking)\n- "Show all alerts" (active alerts)\n- "GPS status" (GPS-enabled vehicles)\n- "Show today payments" (daily collection)\n\nOr ask me about technology, agriculture, science, philosophy, education, business — I answer anything in any language.\n\nFor "${qWords}" — could you be more specific?`,

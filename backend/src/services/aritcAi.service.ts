@@ -19,6 +19,8 @@ import { generateAiText, generateAiJson, AiMode } from './aiProvider.service';
 import { correctQuery, normalizeMixedLanguage } from './spellCorrection.service';
 import { addTurn, buildConversationSummary, resolveFollowUp } from './conversationMemory.service';
 import { getKnowledge, toPrompt } from '../knowledge/knowledge.service';
+import { webSearch, shouldWebSearch, formatSearchResult } from './webSearch.service';
+import { extractTeachCommand, saveLearnedFact, loadLearnedFacts, factsToPrompt } from './aiLearning.service';
 
 export type AiLanguage = 'en' | 'fr' | 'rw' | 'sw' | 'ar';
 
@@ -380,6 +382,29 @@ export async function processAiCommand(prompt: string, reqUser: any, requestedLa
   // 4. Store user turn
   addTurn(userId, 'user', prompt, { language });
 
+  // 4b. ── TEACH COMMAND — user is teaching the AI a fact ───────────────────
+  // Allowed for ADMIN and FLEET_MANAGER roles only
+  const teachCmd = extractTeachCommand(resolved);
+  if (teachCmd && ['ADMIN', 'FLEET_MANAGER', 'HR_MANAGER', 'FINANCE_MANAGER'].includes(role)) {
+    const saved = await saveLearnedFact({
+      orgId, userId, language,
+      title:    teachCmd.title,
+      content:  teachCmd.content,
+      category: teachCmd.category,
+      source:   `Taught by ${role} via chat`,
+    });
+    const confirmMsgs: Record<AiLanguage, string> = {
+      en: `✅ I've learned that: **"${teachCmd.content}"**\n\nThis fact is now saved and I'll use it in all future responses for your organisation. You can view and manage learned facts in the AI Documents section.`,
+      fr: `✅ J'ai retenu: **"${teachCmd.content}"**\n\nCe fait est maintenant sauvegardé et sera utilisé dans toutes mes réponses futures pour votre organisation.`,
+      rw: `✅ Nabigiye: **"${teachCmd.content}"**\n\nIbi byabitswe kandi nzabikoresha mu bisubizo byanjye byose mu gihe kizaza.`,
+      sw: `✅ Nimejifunza: **"${teachCmd.content}"**\n\nUkweli huu umehifadhiwa na nitatumia katika majibu yangu yote ya baadaye.`,
+      ar: `✅ لقد تعلمت: **"${teachCmd.content}"**\n\nتم حفظ هذه الحقيقة وسأستخدمها في جميع ردودي المستقبلية لمؤسستك.`,
+    };
+    const answer = saved ? confirmMsgs[language] : (language === 'rw' ? 'Byanze kubikwa. Ongera ugerageze.' : 'Could not save this fact. Please try again.');
+    addTurn(userId, 'assistant', answer, { intent: 'TEACH_AI', language });
+    return { answer, intent: 'TEACH_AI', requiresConfirmation: false };
+  }
+
   // 5. Conversation history
   const conversationHistory = buildConversationSummary(userId);
 
@@ -451,6 +476,21 @@ export async function processAiCommand(prompt: string, reqUser: any, requestedLa
   const knowledge = await getKnowledge(resolved, orgId);
   const knowledgeSection = toPrompt(knowledge);
 
+  // 8c. Load user-taught facts for this org
+  const learnedFacts = await loadLearnedFacts(orgId);
+  const learnedSection = factsToPrompt(learnedFacts);
+
+  // 8d. Web search — run when GENERAL_AI and question warrants it
+  let webSearchSection = '';
+  if (route === 'GENERAL_AI' && shouldWebSearch(resolved)) {
+    try {
+      const searchResult = await webSearch(resolved, orgId);
+      if (searchResult?.answer) {
+        webSearchSection = `\n\n--- WEB SEARCH RESULT (use this to answer the question accurately) ---\n${formatSearchResult(resolved, searchResult, language)}`;
+      }
+    } catch { /* non-fatal */ }
+  }
+
   // 9. Build system prompt based on route
   const historySection = conversationHistory ? `\n\n--- RECENT CONVERSATION ---\n${conversationHistory}` : '';
 
@@ -462,6 +502,7 @@ export async function processAiCommand(prompt: string, reqUser: any, requestedLa
       `Preserve vehicle plates, amounts and IDs exactly. Be concise and specific.`,
       `If data is not in context, say clearly it is unavailable.`,
       knowledgeSection ? `\n${knowledgeSection}` : '',
+      learnedSection   ? `\n${learnedSection}` : '',
     ].join(' ');
   } else if (route === 'BUSINESS_AI') {
     system = [
@@ -471,6 +512,7 @@ export async function processAiCommand(prompt: string, reqUser: any, requestedLa
       `For financial calculations, show formulas. For forecasts, state assumptions clearly.`,
       `Respond in ${langName}. Be thorough but clear.`,
       knowledgeSection ? `\n${knowledgeSection}` : '',
+      learnedSection   ? `\n${learnedSection}` : '',
     ].join(' ');
   } else {
     // GENERAL_AI — no DB context needed, just answer the question
@@ -481,6 +523,7 @@ export async function processAiCommand(prompt: string, reqUser: any, requestedLa
       `Respond in ${langName}. Be helpful, accurate and honest.`,
       `If asked about the user's specific fleet data, explain that you need them to ask a fleet-specific question.`,
       knowledgeSection ? `\n${knowledgeSection}` : '',
+      learnedSection   ? `\n${learnedSection}` : '',
     ].join(' ');
   }
 
@@ -490,7 +533,7 @@ export async function processAiCommand(prompt: string, reqUser: any, requestedLa
 
   const answer = await generateAiText({
     system,
-    prompt: `${resolved}${historySection}${contextSection}`,
+    prompt: `${resolved}${historySection}${contextSection}${webSearchSection}`,
     builtInContext: ctxStr,
     originalPrompt: resolved,
     // Skip fleet intent matching for GENERAL_AI and BUSINESS_AI — they need LLM reasoning

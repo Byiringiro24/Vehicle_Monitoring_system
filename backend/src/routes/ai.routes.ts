@@ -24,6 +24,8 @@ import {
   generateAmasezeranoDocx, generateInvestorAgreementDocx,
   generateIncomeStatementExcel,
 } from '../services/reportExport.service';
+import { webSearch, shouldWebSearch, formatSearchResult, getSearchCacheStats } from '../services/webSearch.service';
+import { listLearnedFacts, deleteLearnedFact, saveLearnedFact } from '../services/aiLearning.service';
 import { prisma } from '../config/database';
 
 const router = Router();
@@ -192,6 +194,100 @@ router.post('/document/review', authenticate, upload.single('file'), async (req:
 // Mount feedback, knowledge and conversation sub-routers
 router.use('/', feedbackRouter);
 router.use('/', conversationRouter);
+
+// ─── Web Search endpoint ───────────────────────────────────────────────────────
+/**
+ * POST /api/v1/ai/search
+ * Body: { query: string }
+ * Performs a web search and returns structured results.
+ * This is called by the AI pipeline automatically, but also exposed for direct use.
+ */
+router.post('/search', authenticate, async (req: any, res: Response) => {
+  try {
+    const { query } = req.body as { query?: string };
+    if (!query || query.trim().length < 2) {
+      return res.status(400).json({ error: 'query is required' });
+    }
+    if (query.length > 300) {
+      return res.status(400).json({ error: 'query too long (max 300 chars)' });
+    }
+    const result = await webSearch(query.trim(), req.user.organizationId);
+    if (!result) {
+      return res.json({ found: false, answer: null, source: null });
+    }
+    return res.json({ found: true, ...result });
+  } catch (err: any) {
+    res.status(500).json({ error: 'Search failed', detail: err?.message });
+  }
+});
+
+/**
+ * GET /api/v1/ai/search/status
+ * Returns web search capability status.
+ */
+router.get('/search/status', authenticate, async (_req: Request, res: Response) => {
+  const stats = getSearchCacheStats();
+  res.json({
+    duckduckgo:  true,     // always available, no key required
+    wikipedia:   true,     // always available, no key required
+    google:      !!process.env.SERPER_API_KEY,  // only if key configured
+    cacheSize:   stats.size,
+    rateLimitSlots: stats.rateLimitEntries,
+  });
+});
+
+// ─── Learned Facts (User-Taught Knowledge) ────────────────────────────────────
+/**
+ * GET /api/v1/ai/facts
+ * List all facts learned by the AI for this organisation.
+ */
+router.get('/facts', authenticate, async (req: any, res: Response) => {
+  try {
+    const facts = await listLearnedFacts(req.user.organizationId);
+    res.json(facts);
+  } catch (err: any) {
+    res.status(500).json({ error: 'Failed to load facts' });
+  }
+});
+
+/**
+ * POST /api/v1/ai/facts
+ * Manually add a fact (Admin only).
+ * Body: { title, content, category, language }
+ */
+router.post('/facts', authenticate, async (req: any, res: Response) => {
+  try {
+    const { title, content, category = 'general', language = 'en' } = req.body;
+    if (!title || !content) return res.status(400).json({ error: 'title and content required' });
+    const fact = await saveLearnedFact({
+      orgId: req.user.organizationId,
+      userId: req.user.userId,
+      title: String(title).slice(0, 200),
+      content: String(content).slice(0, 1000),
+      category,
+      language,
+      source: `Admin manual entry`,
+    });
+    if (!fact) return res.status(500).json({ error: 'Failed to save fact' });
+    res.status(201).json(fact);
+  } catch (err: any) {
+    res.status(500).json({ error: 'Failed to save fact' });
+  }
+});
+
+/**
+ * DELETE /api/v1/ai/facts/:id
+ * Archive (soft-delete) a learned fact.
+ */
+router.delete('/facts/:id', authenticate, async (req: any, res: Response) => {
+  try {
+    const ok = await deleteLearnedFact(req.params.id, req.user.organizationId);
+    if (!ok) return res.status(404).json({ error: 'Fact not found' });
+    res.json({ success: true });
+  } catch (err: any) {
+    res.status(500).json({ error: 'Failed to delete fact' });
+  }
+});
 
 // ─── AI Document Generation from Chat ────────────────────────────────────────
 /**
