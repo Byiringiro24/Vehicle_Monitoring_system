@@ -230,7 +230,8 @@ router.get('/search/status', authenticate, async (_req: Request, res: Response) 
   res.json({
     duckduckgo:  true,     // always available, no key required
     wikipedia:   true,     // always available, no key required
-    google:      !!process.env.SERPER_API_KEY,  // only if key configured
+    serper:      !!process.env.SERPER_API_KEY,  // only if key configured
+    google:      !!process.env.SERPER_API_KEY,  // alias
     cacheSize:   stats.size,
     rateLimitSlots: stats.rateLimitEntries,
   });

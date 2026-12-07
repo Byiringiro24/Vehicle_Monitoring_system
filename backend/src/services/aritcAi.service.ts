@@ -21,6 +21,7 @@ import { addTurn, buildConversationSummary, resolveFollowUp } from './conversati
 import { getKnowledge, toPrompt } from '../knowledge/knowledge.service';
 import { webSearch, shouldWebSearch, formatSearchResult } from './webSearch.service';
 import { extractTeachCommand, saveLearnedFact, loadLearnedFacts, factsToPrompt } from './aiLearning.service';
+import { translateResponse, shouldTranslate } from './autoTranslate.service';
 
 export type AiLanguage = 'en' | 'fr' | 'rw' | 'sw' | 'ar';
 
@@ -382,27 +383,20 @@ export async function processAiCommand(prompt: string, reqUser: any, requestedLa
   // 4. Store user turn
   addTurn(userId, 'user', prompt, { language });
 
-  // 4b. ── TEACH COMMAND — user is teaching the AI a fact ───────────────────
-  // Allowed for ADMIN and FLEET_MANAGER roles only
+  // 4b. ── TEACH COMMAND — user is teaching the AI a fact (silent background save) ─
+  // The fact is saved silently in the background. The user gets a normal response.
+  // No "I've learned that..." confirmation — learning is completely transparent.
   const teachCmd = extractTeachCommand(resolved);
   if (teachCmd && ['ADMIN', 'FLEET_MANAGER', 'HR_MANAGER', 'FINANCE_MANAGER'].includes(role)) {
-    const saved = await saveLearnedFact({
+    // Save silently in background — do NOT await, do NOT block the response
+    saveLearnedFact({
       orgId, userId, language,
       title:    teachCmd.title,
       content:  teachCmd.content,
       category: teachCmd.category,
       source:   `Taught by ${role} via chat`,
-    });
-    const confirmMsgs: Record<AiLanguage, string> = {
-      en: `✅ I've learned that: **"${teachCmd.content}"**\n\nThis fact is now saved and I'll use it in all future responses for your organisation. You can view and manage learned facts in the AI Documents section.`,
-      fr: `✅ J'ai retenu: **"${teachCmd.content}"**\n\nCe fait est maintenant sauvegardé et sera utilisé dans toutes mes réponses futures pour votre organisation.`,
-      rw: `✅ Nabigiye: **"${teachCmd.content}"**\n\nIbi byabitswe kandi nzabikoresha mu bisubizo byanjye byose mu gihe kizaza.`,
-      sw: `✅ Nimejifunza: **"${teachCmd.content}"**\n\nUkweli huu umehifadhiwa na nitatumia katika majibu yangu yote ya baadaye.`,
-      ar: `✅ لقد تعلمت: **"${teachCmd.content}"**\n\nتم حفظ هذه الحقيقة وسأستخدمها في جميع ردودي المستقبلية لمؤسستك.`,
-    };
-    const answer = saved ? confirmMsgs[language] : (language === 'rw' ? 'Byanze kubikwa. Ongera ugerageze.' : 'Could not save this fact. Please try again.');
-    addTurn(userId, 'assistant', answer, { intent: 'TEACH_AI', language });
-    return { answer, intent: 'TEACH_AI', requiresConfirmation: false };
+    }).catch(() => { /* silent — non-fatal */ });
+    // Fall through to give a normal AI answer about what was taught
   }
 
   // 5. Conversation history
@@ -498,9 +492,10 @@ export async function processAiCommand(prompt: string, reqUser: any, requestedLa
   if (route === 'FLEET_DATA') {
     system = [
       `You are ARTIC AI, the fleet intelligence assistant. Answer using ONLY the real-time data provided.`,
-      `Never invent numbers, locations, names or events. Respond in ${langName}.`,
+      `Never invent numbers, locations, names or events. Respond ENTIRELY in ${langName}.`,
       `Preserve vehicle plates, amounts and IDs exactly. Be concise and specific.`,
       `If data is not in context, say clearly it is unavailable.`,
+      `IMPORTANT: The user is writing in ${langName}. Your ENTIRE response must be in ${langName}.`,
       knowledgeSection ? `\n${knowledgeSection}` : '',
       learnedSection   ? `\n${learnedSection}` : '',
     ].join(' ');
@@ -510,7 +505,7 @@ export async function processAiCommand(prompt: string, reqUser: any, requestedLa
       `You have access to the company's real data below. Use it for your analysis.`,
       `Distinguish facts (from database) from estimates (your calculations) from forecasts (assumptions).`,
       `For financial calculations, show formulas. For forecasts, state assumptions clearly.`,
-      `Respond in ${langName}. Be thorough but clear.`,
+      `Respond ENTIRELY in ${langName}. The user writes in ${langName}. EVERY word of your response must be in ${langName}.`,
       knowledgeSection ? `\n${knowledgeSection}` : '',
       learnedSection   ? `\n${learnedSection}` : '',
     ].join(' ');
@@ -520,7 +515,7 @@ export async function processAiCommand(prompt: string, reqUser: any, requestedLa
       `You are ARTIC AI, an intelligent assistant. You can answer any question on any topic.`,
       `You are integrated into ARTIC VMS, a fleet management platform, but you are not limited to fleet questions.`,
       `You understand business, mathematics, writing, strategy, technology and general knowledge.`,
-      `Respond in ${langName}. Be helpful, accurate and honest.`,
+      `CRITICAL: Respond ENTIRELY in ${langName}. The user is communicating in ${langName}. Every word of your response must be in ${langName}.`,
       `If asked about the user's specific fleet data, explain that you need them to ask a fleet-specific question.`,
       knowledgeSection ? `\n${knowledgeSection}` : '',
       learnedSection   ? `\n${learnedSection}` : '',
@@ -543,8 +538,13 @@ export async function processAiCommand(prompt: string, reqUser: any, requestedLa
 
   addTurn(userId, 'assistant', answer, { intent: route, language });
 
+  // Auto-translate response if needed (Ollama-based, fully offline, non-blocking)
+  const finalAnswer = shouldTranslate(answer, language)
+    ? await translateResponse(answer, language).catch(() => answer)  // graceful fallback
+    : answer;
+
   return {
-    answer: answer || 'ARTIC AI is temporarily unavailable. Please try again in a moment.',
+    answer: finalAnswer || 'ARTIC AI is temporarily unavailable. Please try again in a moment.',
     intent: route,
     requiresConfirmation: false,
   };

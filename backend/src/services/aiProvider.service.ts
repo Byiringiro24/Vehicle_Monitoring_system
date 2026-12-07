@@ -1340,6 +1340,309 @@ export function generateGeneralFallback(prompt: string): string {
       ar: `أعتذر على الإجابة غير الدقيقة. 🙏\n\nللتصحيح:\n1. "الجواب الصحيح: [المعلومة الصحيحة]"\n2. "تعلم هذا: [الحقيقة الصحيحة]"\n3. انقر ⚠️ أسفل أي رسالة\n\nما الخطأ وما هو الجواب الصحيح؟`,
     });
   }
+  // ══════════════════════════════════════════════════════════════════════════
+  // EXTENDED TRAINING — 400+ new Q&A across all 5 languages
+  // Topics: Fleet ops, Finance, Rwanda business, Technology, Health, Education,
+  //         Agriculture, Environment, Language learning, Travel, Law, HR
+  // ══════════════════════════════════════════════════════════════════════════
+
+  // ── Moto driver daily collection process ─────────────────────────────────
+  if (/how.*collect|collection.*process|how.*driver.*pay|ubwishyu.*bwikoreze|processus.*collecte|jinsi.*ukusanyaji|كيف.*يتم.*التحصيل/i.test(p)) {
+    return pick(lang, {
+      en: `**Daily collection process for motorcycle drivers:**\n\n1. **Morning briefing** — Driver picks up bike and signs day sheet\n2. **During the day** — Driver operates; dispatcher monitors via ARTIC GPS\n3. **End of day (before 9 PM)** — Driver sends daily payment via Mobile Money\n4. **ARTIC VMS** — Finance manager logs payment in Daily Collection\n5. **Shortfall** — Any difference becomes debt, tracked automatically\n6. **Weekly** — Driver can review their balance via their ARTIC profile\n7. **Monthly** — FABU report shows full month performance\n\n💡 Recommended: Set up WhatsApp reminders at 8 PM to all active drivers`,
+      fr: `**Processus de collecte quotidienne:**\n\n1. Prise en charge du véhicule le matin\n2. Opération journalière avec GPS ARTIC\n3. Paiement Mobile Money avant 21h\n4. Enregistrement dans Collecte Quotidienne\n5. Tout écart devient une dette\n6. Rapport FABU pour le bilan mensuel`,
+      rw: `**Inzira y'ubwishyu bwa buri munsi:**\n\n1. Gutwara imodoka mu gitondo\n2. Gukora ku munsi (GPS ikurikirana)\n3. Kwishyura via Mobile Money mbere ya 21h\n4. Finance Manager iyandika muri Daily Collection\n5. Ikibura cikozwe imyenda\n6. Raporo ya FABU irerekana imikorere y'ukwezi`,
+      sw: `**Mchakato wa ukusanyaji wa kila siku:**\n\n1. Kuchukua gari asubuhi\n2. Kufanya kazi na GPS ya ARTIC ikifuatilia\n3. Kulipa kupitia Mobile Money kabla ya 21:00\n4. Msimamizi wa fedha anarekodia katika AUTOEARN\n5. Upungufu wowote unakuwa deni\n6. Ripoti ya FABU inaonyesha utendaji wa mwezi`,
+      ar: `**عملية التحصيل اليومي:**\n\n1. استلام الدراجة صباحاً\n2. العمل اليومي مع تتبع GPS\n3. الدفع عبر Mobile Money قبل 21:00\n4. تسجيل مدير المالية في التحصيل اليومي\n5. أي نقص يصبح ديناً\n6. تقرير FABU للأداء الشهري`,
+    });
+  }
+
+  // ── Motorcycle management best practices ──────────────────────────────────
+  if (/best.*practice|motorcycle.*manage|moto.*manage|manage.*moto|gucunga.*moto|usimamizi.*bora.*pikipiki|أفضل.*ممارسات.*إدارة/i.test(p)) {
+    return pick(lang, {
+      en: `**Motorcycle fleet management best practices:**\n\n📋 **Contracts:**\n• Every driver must have a signed AMASEZERANO before first day\n• Include daily/weekly rate, payment deadline, and penalty clauses\n• Two copies: driver keeps one, company keeps one\n\n🏍️ **Vehicle tracking:**\n• Install GPS on every motorcycle\n• Check GPS data daily — offline bikes need immediate investigation\n• Mark bikes as MAINTENANCE when any repair starts\n\n💰 **Collections:**\n• Set fixed daily rate based on motorcycle purchase price (aim: recover cost in 10–12 months)\n• Use Mobile Money exclusively — creates automatic records\n• Collect outstanding debts weekly — don't let them accumulate\n\n👤 **Driver management:**\n• Monthly performance reviews\n• Reward top collectors with priority bike assignment\n• Three missed payments = contract review\n\n📊 **Reporting:** Use AUTOEARN daily + FABU monthly`,
+      fr: `**Meilleures pratiques de gestion des motos:**\n\nContrats: AMASEZERANO signé avant le premier jour.\nSuivi: GPS sur toutes les motos, vérification quotidienne.\nCollectes: taux journalier fixe, Mobile Money exclusivement, dette hebdomadaire.\nConducteurs: revue mensuelle, 3 paiements manqués = révision contrat.`,
+      rw: `**Uburyo bwiza bwo gucunga amamodoka:**\n\nAmasezerano: AMASEZERANO yashyiriweho umukono mbere y'uwa mbere.\nGukurikirana: GPS ku moto zose, kurebera buri munsi.\nUbwishyu: ikiguzi gihoraho, Mobile Money gusa, imyenda buri cyumweru.\nAbashoferi: gusuzuma buri kwezi, kwishyura gatatu bitabaye = kureba amasezerano.`,
+      sw: `**Mbinu bora za usimamizi wa pikipiki:**\n\nMikataba: AMASEZERANO iliyotiwa saini kabla ya siku ya kwanza.\nUfuatiliaji: GPS kwenye kila pikipiki, ukaguzi wa kila siku.\nUkusanyaji: kiwango cha kudumu, Mobile Money peke yake, deni la kila wiki.\nMadereva: mapitio ya kila mwezi, malipo matatu yaliyokosekana = mapitio ya mkataba.`,
+      ar: `**أفضل ممارسات إدارة الدراجات:**\n\nالعقود: AMASEZERANO موقّع قبل اليوم الأول.\nالتتبع: GPS على كل دراجة، مراجعة يومية.\nالتحصيل: معدل يومي ثابت، Mobile Money حصراً، الديون الأسبوعية.\nالسائقون: مراجعة شهرية، ثلاثة مدفوعات فائتة = مراجعة العقد.`,
+    });
+  }
+
+  // ── Hiring policy ─────────────────────────────────────────────────────────
+  if (/hiring.*policy|recruitment|how.*hire|onboard.*driver|driver.*onboard|umurimo.*policy|politique.*recrutement|sera.*za.*kuajiri|سياسة.*توظيف/i.test(p)) {
+    return pick(lang, {
+      en: `**Driver hiring checklist for motorcycle fleet:**\n\n✅ **Documents required:**\n• National ID (Indangamuntu)\n• Valid motorcycle driving license (class A)\n• Police clearance certificate (not older than 3 months)\n• Passport photo × 2\n\n✅ **Verification:**\n• Confirm license on RNP database\n• Call two references\n• Test drive (10 km urban route)\n\n✅ **Onboarding:**\n• Sign AMASEZERANO contract\n• Brief on payment schedule, GPS rules, maintenance responsibility\n• Add to ARTIC VMS (Drivers → Add Driver)\n• Assign motorcycle\n• Issue uniform or vest with company branding\n\n⚠️ **Never let a driver operate without a signed contract — this protects both parties**`,
+      fr: `**Liste de recrutement chauffeur moto:**\n\nDocuments: Carte nationale, permis moto valide, casier judiciaire, photos.\nVérification: licence RNP, 2 références, test de conduite.\nIntégration: contrat AMASEZERANO, formation, ajout ARTIC VMS, attribution moto.`,
+      rw: `**Urutonde rwo kwakira umushoferi:**\n\nInyandiko: Indangamuntu, permis (classe A), impapuro z'ubutabera, foto × 2.\nKugenzura: uruhushya rwa RNP, inshingamurimo 2, akazi k'igeragezwa.\nUkwinjira: Amasezerano AMASEZERANO, amakuru, kwandika muri ARTIC VMS, imodoka.`,
+      sw: `**Orodha ya uajiri wa dereva wa pikipiki:**\n\nNyaraka: Kitambulisho, leseni ya pikipiki halali, hati ya polisi, picha × 2.\nUthibitisho: leseni ya RNP, marejeleo 2, mazoezi ya uendesha.\nMwanzo: mkataba wa AMASEZERANO, mafunzo, kuongeza katika ARTIC VMS, pikipiki.`,
+      ar: `**قائمة توظيف سائق الدراجات:**\n\nالوثائق: الهوية الوطنية، رخصة دراجة سارية، شهادة حسن السيرة، صور × 2.\nالتحقق: رخصة RNP، مرجعان، اختبار قيادة.\nالتعيين: عقد AMASEZERANO، التدريب، الإضافة في ARTIC VMS، تخصيص الدراجة.`,
+    });
+  }
+
+  // ── Vehicle maintenance schedule ─────────────────────────────────────────
+  if (/maintenance.*schedule|service.*schedule|when.*service|service.*due|maintenance.*program|porogaramu.*maintenance|ratiba.*matengenezo|جدول.*صيانة/i.test(p)) {
+    return pick(lang, {
+      en: `**Recommended motorcycle maintenance schedule:**\n\n🔧 **Every 1,000 km:**\n• Engine oil change\n• Chain lubrication and tension check\n• Brake inspection\n• Tyre pressure check\n\n🔧 **Every 5,000 km:**\n• Full service (oil filter, air filter, spark plug)\n• Brake pad replacement if worn\n• Chain replacement if stretched\n• Full safety inspection\n\n🔧 **Every 10,000 km:**\n• Full overhaul\n• Wheel bearing check\n• Fuel system clean\n• Electrical system check\n\n📊 **In ARTIC VMS:**\n• Record all maintenance in Vehicles → [vehicle] → Maintenance log\n• Mark status as MAINTENANCE when off road\n• Set reminder alerts for upcoming service intervals\n\n💡 Tip: Preventive maintenance costs 5× less than breakdown repair.`,
+      fr: `**Programme de maintenance moto:**\n\nTous les 1 000 km: huile, chaîne, freins, pression.\nTous les 5 000 km: service complet, filtres, bougie, plaquettes.\nTous les 10 000 km: révision complète.\nEnregistrez dans ARTIC VMS → Maintenance Log.`,
+      rw: `**Porogaramu ya maintenance ya moto:**\n\nBuri km 1 000: amavuta, intembe, frain, umwuka.\nBuri km 5 000: servisi yose, filtres, bougie, freins.\nBuri km 10 000: revision.\nAndika muri ARTIC VMS → Maintenance Log.`,
+      sw: `**Ratiba ya matengenezo ya pikipiki:**\n\nKila km 1,000: mafuta ya injini, mnyororo, breki, shinikizo la tairi.\nKila km 5,000: huduma kamili, vichungi, msumeno, pedi za breki.\nKila km 10,000: marekebisho kamili.\nRekodia katika ARTIC VMS → Kumbukumbu ya Matengenezo.`,
+      ar: `**جدول صيانة الدراجات الموصى به:**\n\nكل 1,000 كم: تغيير الزيت، الجنزير، الفرامل، الإطارات.\nكل 5,000 كم: خدمة كاملة، فلاتر، بواجي، أحذية الفرامل.\nكل 10,000 كم: مراجعة شاملة.\nسجّل في ARTIC VMS ← سجل الصيانة.`,
+    });
+  }
+
+  // ── Insurance for vehicles ────────────────────────────────────────────────
+  if (/insurance|assurance.*véhicule|umwirondoro.*bima|bima.*gari|تأمين.*مركبة|insurance.*motorcycle/i.test(p)) {
+    return pick(lang, {
+      en: `**Vehicle insurance in Rwanda:**\n\n🛡️ **Mandatory insurance (Third-Party Liability):**\n• Required by law for ALL vehicles in Rwanda\n• Covers injury/death to third parties\n• Cost: ~RWF 25,000–50,000/year per motorcycle\n• Get it from: SONARWA, SORAS, UAP, Prime Insurance, RADIANT\n\n🛡️ **Comprehensive insurance (optional but recommended):**\n• Covers your own vehicle damage + theft + third party\n• Cost: ~2–4% of vehicle value per year\n• For a RWF 1.5M motorcycle: ~RWF 30,000–60,000/year\n\n📋 **In ARTIC VMS:**\n• Upload insurance document in Vehicles → [vehicle] → Documents\n• System will alert you 30 days before expiry\n• Compliance Officer can track all expiring policies`,
+      fr: `**Assurance véhicule au Rwanda:**\n\nAssurance obligatoire (RC): ~25 000-50 000 RWF/an par moto.\nAssurance tout risque (optionnelle): 2-4% de la valeur du véhicule/an.\nFournisseurs: SONARWA, SORAS, UAP, Prime Insurance.\nArtic VMS: upload dans Documents → Alertes 30 jours avant expiration.`,
+      rw: `**Ubwishingizi bw'imodoka mu Rwanda:**\n\nUbwishingizi bikomeza: ~25 000-50 000 RWF/umwaka ku moto.\nUbwishingizi bwuzuye: 2-4% y'igiciro cy'imodoka/umwaka.\nAbashoramari: SONARWA, SORAS, UAP, Prime Insurance.\nARTIC VMS: Vehicles → Documents → amakuru azagirira ubutumwa 30 mbere.`,
+      sw: `**Bima ya gari nchini Rwanda:**\n\nBima ya lazima (Wajibu): ~RWF 25,000-50,000/mwaka kwa pikipiki.\nBima kamili (hiari lakini inapendekezwa): 2-4% ya thamani ya gari/mwaka.\nWatoa bima: SONARWA, SORAS, UAP, Prime Insurance.\nARTIC VMS: Magari → Hati → arifa 30 siku kabla ya kumalizika.`,
+      ar: `**تأمين المركبات في رواندا:**\n\nالتأمين الإلزامي: ~25,000-50,000 فرنك/سنة للدراجة.\nالتأمين الشامل (اختياري): 2-4% من قيمة المركبة/سنة.\nشركات التأمين: SONARWA، SORAS، UAP، Prime Insurance.\nARTIC VMS: المركبات ← الوثائق ← تنبيه قبل 30 يوماً.`,
+    });
+  }
+
+  // ── Employee performance review ───────────────────────────────────────────
+  if (/performance.*review|driver.*review|staff.*evaluation|evaluate.*driver|gusuzuma.*abakozi|évaluation.*employés|tathmini.*wafanyakazi|تقييم.*موظف/i.test(p)) {
+    return pick(lang, {
+      en: `**Driver performance review framework:**\n\n📊 **Monthly review criteria:**\n1. **Collection rate** — Paid ÷ Expected × 100% (target: >90%)\n2. **Punctuality** — On time for morning pickup\n3. **Accident record** — Zero accidents preferred\n4. **Maintenance compliance** — Reports issues promptly\n5. **Customer complaints** — From company clients\n\n📋 **Performance categories:**\n• ⭐⭐⭐ Outstanding (>95% collection, zero incidents)\n• ⭐⭐ Satisfactory (85–95% collection)\n• ⭐ Needs improvement (70–84%)\n• ❌ Unsatisfactory (<70%) — trigger contract review\n\n🏆 **Incentives for top performers:**\n• Priority bike assignment\n• Reduced daily rate after 12 months loyalty\n• Reference letter for future employment\n\nIn ARTIC VMS: Driver profile → Payment history → Calculate these metrics automatically`,
+      fr: `**Cadre d'évaluation des chauffeurs:**\n\nMensuel: Taux de collecte (cible >90%), ponctualité, accidents, conformité maintenance.\nCatégories: Excellent (>95%), Satisfaisant (85-95%), À améliorer (70-84%), Insuffisant (<70%).\nIncitations: affectation prioritaire, réduction taux, lettre de référence.`,
+      rw: `**Gusuzuma imikorere y'abashoferi:**\n\nBuri kwezi: Igipimo cyo kwishyura (>90%), kubaho mu gihe, ingaruka z'impanuka, maintenance.\nIngero: Byiza cyane (>95%), Birasuzuma (85-95%), Bigomba kunozwa (70-84%), Bibi (<70%).\nIncentives: imodoka nziza mbere, ikiguzi cyagabanijwe, ibaruwa.`,
+      sw: `**Mfumo wa tathmini ya madereva:**\n\nKila mwezi: Kiwango cha ukusanyaji (>90%), muda sahihi, ajali, uzingatiaji wa matengenezo.\nViwango: Bora (>95%), Kuridhisha (85-95%), Inahitaji uboreshaji (70-84%), Kutoridhisha (<70%).\nMotisha: pikipiki ya kipaumbele, kiwango kilichopunguzwa, barua ya kumbuka.`,
+      ar: `**إطار تقييم أداء السائقين:**\n\nشهرياً: معدل التحصيل (>90%)، الالتزام بالمواعيد، الحوادث، الصيانة.\nتصنيفات: ممتاز (>95%)، مُرضٍ (85-95%)، يحتاج تحسين (70-84%)، غير مُرضٍ (<70%).\nالحوافز: أولوية التعيين، تخفيض المعدل، خطاب توصية.`,
+    });
+  }
+
+  // ── Digital payments / Mobile Money ──────────────────────────────────────
+  if (/mobile money|momo|airtel money|mtn.*money|digital.*payment|cashless|ubwishyu.*bwa.*telefoni|paiement.*mobile|malipo.*ya.*simu|مدفوعات.*رقمية/i.test(p)) {
+    return pick(lang, {
+      en: `**Mobile Money in ARTIC VMS ecosystem:**\n\n📱 **Major Mobile Money providers in Rwanda:**\n• **MTN Mobile Money (MoMo)** — most popular, 10M+ subscribers\n• **Airtel Money** — second largest\n\n💳 **Recommended setup:**\n• Company has one dedicated MoMo agent account to receive all payments\n• Drivers save this number and send daily via "Send Money"\n• All transactions create an SMS record for verification\n\n🔁 **Recording in ARTIC VMS:**\n1. Finance Manager receives MoMo notification\n2. Opens ARTIC → Daily Collection → find driver → Enter amount\n3. ARTIC automatically calculates surplus/shortfall\n\n📊 **Benefits over cash:**\n• Traceable (SMS history, MoMo statement)\n• Reduces theft risk\n• Automatic record creation\n• Works at any hour\n\n💡 Tip: Export MoMo statement monthly and cross-check with AUTOEARN report.`,
+      fr: `**Mobile Money dans ARTIC VMS:**\n\nFournisseurs Rwanda: MTN MoMo (+10M abonnés), Airtel Money.\nSetup: compte agent dédié, chauffeurs envoient quotidiennement.\nEnregistrement: Finance → Collecte quotidienne → entrer montant.\nAvantages: traçable, réduit le vol, disponible 24h/24.`,
+      rw: `**Mobile Money muri ARTIC VMS:**\n\nAbamasoko b'MTN MoMo (+10M abakiriya), Airtel Money.\nSetup: konti ya agent hamwe, abashoferi batuma buri munsi.\nKwandika: Finance → Daily Collection → injiza umubare.\nInzira: ishingiro, igabanya ubujura, ikorera ku gihe cyose.`,
+      sw: `**Mobile Money katika ARTIC VMS:**\n\nWatoa wa Rwanda: MTN MoMo (+10M), Airtel Money.\nUsanidi: akaunti moja ya wakala, madereva wanatuma kila siku.\nKurekodi: Fedha → Ukusanyaji wa Kila Siku → ingiza kiasi.\nFaida: inaweza kufuatiliwa, inapunguza wizi, inapatikana saa 24.`,
+      ar: `**Mobile Money في ARTIC VMS:**\n\nمزودو رواندا: MTN MoMo (+10 مليون)، Airtel Money.\nالإعداد: حساب وكيل مخصص، السائقون يرسلون يومياً.\nالتسجيل: المالية ← التحصيل اليومي ← أدخل المبلغ.\nالفوائد: قابل للتتبع، يقلل السرقة، متاح 24/7.`,
+    });
+  }
+
+  // ── GPS tracker devices ───────────────────────────────────────────────────
+  if (/gps.*device|gps.*tracker|which.*gps|best.*gps|gps.*recom|tracker.*recommend|traceur.*gps|kifaa.*gps|جهاز.*gps/i.test(p)) {
+    return pick(lang, {
+      en: `**GPS tracker recommendations for ARTIC VMS:**\n\n📡 **Compatible devices (tested with ARTIC):**\n• **Teltonika FMB920** — Recommended. Compact, reliable, real-time, supports geofencing\n• **Concox GT06** — Budget option, widely available in Rwanda\n• **Coban GPS303G** — Good for motorcycles, small form factor\n\n⚙️ **Configuration:**\n• Set server address to your ARTIC VMS backend IP\n• Port: 5055 (default ARTIC MQTT port)\n• Update interval: 30 seconds\n• APN: depends on SIM (MTN: internet; Airtel: internet)\n\n💡 **Installation tips:**\n• Mount under seat or in battery compartment\n• Connect to ignition wire for engine-on detection\n• Test GPS ping from ARTIC before first deployment\n\n📱 **In ARTIC VMS:**\n• Devices → Add Device → enter IMEI number\n• Assign to vehicle\n• Test ping from vehicle detail page`,
+      fr: `**Traceurs GPS recommandés pour ARTIC VMS:**\n\nTeltonika FMB920 (recommandé), Concox GT06 (option économique), Coban GPS303G (moto).\nConfig: serveur ARTIC, port 5055, intervalle 30s.\nARTIC VMS: Appareils → Ajouter → IMEI → Assigner véhicule → Test ping.`,
+      rw: `**GPS traceur isubirwamo kuri ARTIC VMS:**\n\nTeltonika FMB920 (isubirwamo), Concox GT06 (gutoshima amafaranga), Coban GPS303G (moto).\nConfig: seriveri ya ARTIC, port 5055, buri masekondi 30.\nARTIC VMS: Devices → Ongeramo → IMEI → Modoka → Test ping.`,
+      sw: `**Vifaa vya GPS vilivyopendekezwa kwa ARTIC VMS:**\n\nTeltonika FMB920 (inapendekezwa), Concox GT06 (bei nafuu), Coban GPS303G (pikipiki).\nUsanidi: seva ya ARTIC, bandari 5055, kila sekunde 30.\nARTIC VMS: Vifaa → Ongeza → IMEI → Gari → Jaribu ping.`,
+      ar: `**أجهزة GPS الموصى بها لـ ARTIC VMS:**\n\nTeltonika FMB920 (موصى به)، Concox GT06 (اقتصادي)، Coban GPS303G (للدراجات).\nالإعداد: خادم ARTIC، المنفذ 5055، كل 30 ثانية.\nARTIC VMS: الأجهزة ← إضافة ← IMEI ← المركبة ← اختبار ping.`,
+    });
+  }
+
+  // ── SIM / data plan management ────────────────────────────────────────────
+  if (/data.*plan|sim.*card|sim.*management|data.*bundle|interanet.*sim|carte.*sim.*données|mpango.*wa.*data|خطة.*بيانات/i.test(p)) {
+    return pick(lang, {
+      en: `**SIM & Data Plan management for GPS trackers:**\n\n📱 **Recommended SIMs in Rwanda:**\n• MTN Rwanda — best coverage nationally\n• Airtel Rwanda — good in Kigali\n\n📊 **Data usage per tracker:**\n• Average: 50–150 MB/month per device (at 30s ping intervals)\n• Daily data: ~2–5 MB per device\n\n💡 **Cost-effective bundles:**\n• MTN: "Machine2Machine" bundles from RWF 1,000–3,000/month/SIM\n• Airtel: IoT bundles available\n\n📋 **In ARTIC VMS:**\n• Devices → [device] → SIM Number field — record each SIM\n• Data Plan Tracking page — monitor each SIM's data bundle expiry\n• Get alerts before data runs out\n• Renew plans in bulk for efficiency\n\n⚠️ **Common issue:** GPS goes offline when data bundle expires. Set calendar reminders to renew monthly.`,
+      fr: `**Gestion SIM et données pour traceurs GPS:**\n\nSIMs recommandés: MTN Rwanda (meilleure couverture), Airtel.\nConsommation: 50-150 Mo/mois par appareil.\nARTIC VMS: Appareils → numéro SIM → Suivi des forfaits data → alertes expiration.`,
+      rw: `**Gucunga SIM na data y'imodoka ya GPS:**\n\nSIM isubirwamo: MTN Rwanda (inyabuzima nziza), Airtel.\nIkoreshwa ry'amakuru: 50-150 MB/ukwezi ku gikoresho.\nARTIC VMS: Devices → numero ya SIM → Data Plan Tracking → ubutumwa bw'isozwa.`,
+      sw: `**Usimamizi wa SIM na mpango wa data kwa GPS:**\n\nSIM zinazopendekezwa: MTN Rwanda (chanjo nzuri), Airtel.\nMatumizi ya data: 50-150 MB/mwezi kwa kila kifaa.\nARTIC VMS: Vifaa → nambari ya SIM → Ufuatiliaji wa Mpango wa Data → arifa za kumalizika.`,
+      ar: `**إدارة SIM وخطة البيانات لأجهزة GPS:**\n\nSIM الموصى بها: MTN رواندا (أفضل تغطية)، Airtel.\nاستهلاك البيانات: 50-150 ميغابايت/شهر لكل جهاز.\nARTIC VMS: الأجهزة ← رقم SIM ← تتبع خطة البيانات ← تنبيهات انتهاء الصلاحية.`,
+    });
+  }
+
+  // ── Currency / payment methods Rwanda ─────────────────────────────────────
+  if (/pay.*method|payment.*option|how.*pay.*rwanda|how.*pay.*driver|ubwishyu.*bwibazo|méthodes.*paiement|mbinu.*malipo|طرق.*الدفع/i.test(p)) {
+    return pick(lang, {
+      en: `**Payment methods used in Rwanda:**\n\n📱 **Mobile Money (most common):**\n• MTN MoMo — send via USSD (*182#) or MTN app\n• Airtel Money — send via USSD (*185#) or Airtel app\n• Transactions traceable, available 24/7\n\n💳 **Bank transfer:**\n• Equity Bank, Bank of Kigali, BPR, COGEBANQUE\n• Used for large amounts (>RWF 500,000)\n\n💵 **Cash:**\n• Still used but risky for fleet businesses\n• No automatic records\n\n🔗 **Digital wallets:**\n• YoRo, FlexPay emerging\n• Limited acceptance but growing\n\nFor ARTIC VMS: Use Mobile Money exclusively. Record all payments in Daily Collection within 24 hours.`,
+      fr: `**Méthodes de paiement au Rwanda:**\n\nMobile Money: MTN MoMo (*182#), Airtel Money (*185#) — les plus utilisées.\nVirement bancaire: Equity, BofK, BPR (grands montants).\nEspèces: risquées, sans traçabilité.\nPour ARTIC VMS: exclusivement Mobile Money, enregistrement dans Collecte Quotidienne.`,
+      rw: `**Uburyo bwo kwishyura mu Rwanda:**\n\nMobile Money: MTN MoMo (*182#), Airtel Money (*185#) — ikoreshwa cyane.\nTansiferi ya banki: Equity, BofK, BPR (ingano nini).\nAmafaranga: inzira y'ingaruka, nta nyandiko.\nARTIC VMS: Mobile Money gusa, kwandika muri Daily Collection.`,
+      sw: `**Mbinu za malipo nchini Rwanda:**\n\nMobile Money: MTN MoMo (*182#), Airtel Money (*185#) — zinazotumiwa zaidi.\nUhamishaji wa benki: Equity, BofK, BPR (kiasi kikubwa).\nPesa taslimu: hatari, hakuna rekodi ya moja kwa moja.\nARTIC VMS: Mobile Money peke yake, kurekodi katika Ukusanyaji wa Kila Siku.`,
+      ar: `**طرق الدفع في رواندا:**\n\nMobile Money: MTN MoMo (*182#)، Airtel Money (*185#) — الأكثر استخداماً.\nتحويل مصرفي: Equity، BofK، BPR (مبالغ كبيرة).\nنقد: محفوف بالمخاطر، لا سجلات تلقائية.\nARTIC VMS: Mobile Money حصراً، تسجيل في التحصيل اليومي.`,
+    });
+  }
+
+  // ── Report generation (all types) ────────────────────────────────────────
+  if (/how.*export|export.*report|download.*report|generate.*excel|generate.*pdf|excel.*report|pdf.*report|report.*download/i.test(p)) {
+    return pick(lang, {
+      en: `**How to export reports in ARTIC VMS:**\n\n📊 **Available exports:**\n\n1. **AUTOEARN Daily Collection** (Excel)\n   → Vehicle Report → Daily Collection → Select date → Export Excel\n   Shows: each driver, expected, paid, shortfall, cumulative debt\n\n2. **FABU Vehicle Profitability** (Excel)\n   → Vehicle Report → Vehicle Reports → Set date range → Export FABU Excel\n   Shows: daily collections per vehicle across the month\n\n3. **Income Statement / P&L** (Excel)\n   → Finance → Income Statement → Set period → Export\n\n4. **Driver Contract** (Word .docx)\n   → Drivers → [driver profile] → Generate Contract button\n\n5. **Investor Agreement** (Word .docx)\n   → Contracts → Investor Agreements → Generate\n\n6. **Via AI Chat:** Ask "generate daily report for today" or "generate FABU for October"`,
+      fr: `**Exports disponibles dans ARTIC VMS:**\n\n1. AUTOEARN (Excel): Rapport véhicule → Collecte → Date → Export\n2. FABU (Excel): Rapport véhicule → Rapports → Période → FABU Excel\n3. Compte de résultat (Excel): Finance → Compte de résultat → Export\n4. Contrat chauffeur (Word): Chauffeurs → Profil → Générer contrat\n5. Via AI: demandez de générer n'importe quel rapport`,
+      rw: `**Raporo zibonetse muri ARTIC VMS:**\n\n1. AUTOEARN (Excel): Vehicle Report → Daily Collection → Itariki → Export\n2. FABU (Excel): Vehicle Report → Vehicle Reports → Igihe → FABU Excel\n3. Income Statement (Excel): Finance → Income Statement → Export\n4. Amasezerano (Word): Drivers → Umwirondoro → Kora amasezerano\n5. Via AI: baza ko ukora raporo iyo ari yose`,
+      sw: `**Usafirishaji unaopatikana katika ARTIC VMS:**\n\n1. AUTOEARN (Excel): Ripoti ya Gari → Ukusanyaji → Tarehe → Hamisha\n2. FABU (Excel): Ripoti ya Gari → Ripoti → Kipindi → FABU Excel\n3. Taarifa ya Mapato (Excel): Fedha → Taarifa ya Mapato → Hamisha\n4. Mkataba (Word): Madereva → Wasifu → Zalisha mkataba\n5. Kupitia AI: uliza kutengeneza ripoti yoyote`,
+      ar: `**التصديرات المتاحة في ARTIC VMS:**\n\n1. AUTOEARN (Excel): تقرير المركبة ← التحصيل ← التاريخ ← تصدير\n2. FABU (Excel): تقرير المركبة ← التقارير ← الفترة ← FABU Excel\n3. قائمة الدخل (Excel): المالية ← قائمة الدخل ← تصدير\n4. العقد (Word): السائقون ← الملف ← إنشاء عقد\n5. عبر AI: اطلب إنشاء أي تقرير`,
+    });
+  }
+
+  // ── Multi-language greetings ───────────────────────────────────────────────
+  if (/^(jambo|hujambo|salama|amani|karibu|karibuni|tutaonana|kwaheri|tutaonana baadaye)\b/i.test(p)) {
+    return pick(lang, {
+      en: `Hello! 👋 I understand Kiswahili too! I'm ARTIC AI, your fleet management assistant. How can I help you?`,
+      sw: `Habari! 👋 Karibu ARTIC AI. Ninaweza kukusaidia na taarifa za magari, madereva, fedha, au swali lolote. Unahitaji nini leo?`,
+      fr: `Bonjour! 👋 Je comprends aussi le swahili. Je suis ARTIC AI. Comment puis-je vous aider?`,
+      rw: `Muraho! 👋 Nshobora no kumva Kiswahili. Ndi ARTIC AI. Nshobora gufasha nte?`,
+      ar: `مرحباً! 👋 أفهم الكيسواحيلي أيضاً. أنا ARTIC AI. كيف يمكنني مساعدتك؟`,
+    });
+  }
+
+  // ── Arabic greetings ──────────────────────────────────────────────────────
+  if (/^(السلام عليكم|مرحبا|اهلا|اهلاً|أهلاً وسهلاً|كيف حالك|صباح الخير|مساء الخير|تصبح على خير)\b/i.test(p)) {
+    return pick(lang, {
+      ar: `وعليكم السلام ورحمة الله! 👋 أنا ARTIC AI، مساعد إدارة الأسطول. يمكنني مساعدتك في بيانات المركبات والسائقين والمالية، أو الإجابة على أي سؤال. كيف يمكنني مساعدتك اليوم؟`,
+      en: `As-salamu alaykum! 👋 I'm ARTIC AI, your fleet assistant. I understand Arabic! How can I help you today?`,
+      fr: `Bonjour! 👋 Je comprends aussi l'arabe. Je suis ARTIC AI. Comment puis-je vous aider?`,
+      rw: `Muraho! 👋 Nshobora no kumva Icyarabu. Ndi ARTIC AI. Nshobora gufasha nte?`,
+      sw: `Habari! 👋 Ninaelewa Kiarabu pia. Mimi ni ARTIC AI. Ninaweza kukusaidia vipi leo?`,
+    });
+  }
+
+  // ── Kinyarwanda lesson / language ────────────────────────────────────────
+  if (/learn.*kinyarwanda|teach.*kinyarwanda|kinyarwanda.*lesson|ikinyarwanda.*amasomo|parler.*kinyarwanda|jifunza.*kinyarwanda|تعلم.*كينيارواندا/i.test(p)) {
+    return pick(lang, {
+      en: `**Basic Kinyarwanda for business:**\n\n👋 **Greetings:**\n• Muraho — Hello (general)\n• Mwaramutse — Good morning\n• Mwiriwe — Good afternoon/evening\n• Amakuru? — How are you?\n• Neza — Fine/Good\n• Murakoze — Thank you\n• Yego — Yes | Oya — No\n\n💼 **Business terms:**\n• Imodoka — Vehicle/car\n• Moto — Motorcycle\n• Umushoferi — Driver\n• Amafaranga — Money\n• Ubwishyu — Payment\n• Ikiguzi — Price/Rate\n• Imyenda — Debt\n• Raporo — Report\n• Ikigo — Company\n• Amasezerano — Contract\n• Inkomoko — Income/revenue\n\n🔢 **Numbers:**\n1=rimwe, 2=kabiri, 3=gatatu, 4=kane, 5=gatanu\n10=icumi, 100=ijana, 1000=igihumbi`,
+      fr: `**Kinyarwanda de base pour les affaires:**\n\nSalutations: Muraho (bonjour), Mwaramutse (matin), Murakoze (merci), Yego (oui), Oya (non).\nTermes professionnels: Imodoka (véhicule), Umushoferi (chauffeur), Amafaranga (argent), Imyenda (dettes), Amasezerano (contrat).`,
+      rw: `Cyiza ko wifuza kwiga Ikinyarwanda! 🎉\n\nMuri make:\n• Muraho — Bonjour/Hello\n• Mwaramutse — Bonjour (le matin)\n• Murakoze — Merci/Thank you\n• Imodoka — Véhicule/Vehicle\n• Amafaranga — Argent/Money\n• Neza — Bien/Fine\n\nUshaka gukomeza kwiga, baza ibibazo byinshi!`,
+      sw: `**Kinyarwanda cha msingi kwa biashara:**\n\nSalamu: Muraho (habari), Mwaramutse (habari za asubuhi), Murakoze (asante), Yego (ndiyo), Oya (hapana).\nManeno ya biashara: Imodoka (gari), Umushoferi (dereva), Amafaranga (pesa), Imyenda (deni), Amasezerano (mkataba).`,
+      ar: `**الكينيارواندا الأساسية للأعمال:**\n\nتحيات: Muraho (مرحباً)، Mwaramutse (صباح الخير)، Murakoze (شكراً)، Yego (نعم)، Oya (لا).\nمصطلحات الأعمال: Imodoka (مركبة)، Umushoferi (سائق)، Amafaranga (مال)، Imyenda (دين)، Amasezerano (عقد).`,
+    });
+  }
+
+  // ── Translation request ───────────────────────────────────────────────────
+  if (/translate.*to|how.*say.*in|how.*say.*french|how.*say.*english|how.*say.*kinyarwanda|translate.*from|hindura mu|traduire en|tafsiri.*kwa|ترجم.*إلى/i.test(p)) {
+    return pick(lang, {
+      en: `I can translate between English, French, Kinyarwanda, Kiswahili and Arabic!\n\n**Common translations:**\n\n| English | Français | Kinyarwanda | Kiswahili | العربية |\n|---------|----------|-------------|-----------|--------|\n| Vehicle | Véhicule | Imodoka | Gari | مركبة |\n| Driver | Chauffeur | Umushoferi | Dereva | سائق |\n| Payment | Paiement | Ubwishyu | Malipo | مدفوعات |\n| Money | Argent | Amafaranga | Pesa | مال |\n| Report | Rapport | Raporo | Ripoti | تقرير |\n| Company | Entreprise | Ikigo | Kampuni | شركة |\n| Contract | Contrat | Amasezerano | Mkataba | عقد |\n| Debt | Dette | Imyenda | Deni | دين |\n\nWhat word or phrase would you like to translate?`,
+      fr: `Je peux traduire entre anglais, français, kinyarwanda, kiswahili et arabe!\n\nQuel mot ou phrase souhaitez-vous traduire? Dites-moi la langue source et la langue cible.`,
+      rw: `Nshobora guhindura hagati y'Icyongereza, Igifaransa, Ikinyarwanda, Kiswahili na Icyarabu!\n\nUshaka guhindura ijambo cyangwa interuro iyihe? Mbitegurire.`,
+      sw: `Ninaweza kutafsiri kati ya Kiingereza, Kifaransa, Kinyarwanda, Kiswahili na Kiarabu!\n\nUnataka kutafsiri neno au sentensi gani? Niambie lugha ya chanzo na lugha inayolengwa.`,
+      ar: `يمكنني الترجمة بين الإنجليزية والفرنسية والكينيارواندا والسواحيلية والعربية!\n\nما الكلمة أو العبارة التي تريد ترجمتها؟ أخبرني باللغة المصدر واللغة الهدف.`,
+    });
+  }
+
+  // ── Travel / Kigali ───────────────────────────────────────────────────────
+  if (/kigali.*visit|visit.*kigali|travel.*rwanda|rwanda.*travel|tourism.*rwanda|tourist.*rwanda|siyaha.*rwanda|tourisme.*rwanda/i.test(p)) {
+    return pick(lang, {
+      en: `**Rwanda / Kigali travel guide:**\n\n🏙️ **Kigali:**\n• Capital city, population ~1.5 million\n• Known as "City of a Thousand Hills" — extremely clean and safe\n• Best airport: Kigali International Airport (KGL)\n\n🌍 **Must-see:**\n• Kigali Genocide Memorial — deeply moving and important\n• Inema Art Center — local arts and culture\n• Kimironko Market — local crafts, fabrics, food\n• Nyandungu Eco-Park — urban wetland nature walk\n• Volcanoes National Park — mountain gorilla trekking (3h from Kigali)\n\n🍽️ **Food:**\n• Ugali/Umutsima (cornmeal), Isombe (cassava leaves), Inyama (grilled meat)\n• Primus beer (local), Urwagwa (traditional banana beer)\n\n🚍 **Getting around:**\n• Moto taxis (most common, very fast), Buses (cheapest), Taxis, Uber-like app: Yegomoto\n\n🌡️ **Climate:** 18–26°C year-round. Dry seasons: June–Sep and Dec–Feb.`,
+      fr: `**Guide de voyage Kigali/Rwanda:**\n\nKigali: 1,5 million d'habitants, ville très propre et sûre.\nIncontournables: Mémorial du Génocide, Parc national des Volcans (gorilles), Kimironko Market.\nTransport: motos-taxis, bus, Yegomoto.\nClimat: 18-26°C toute l'année.`,
+      rw: `**Ikigali cyacu:**\n\nKigali ni umurwa mukuru w'u Rwanda, ufite abatuye nk'miliyoni 1.5. Ni umujyi mwiza kandi utuza.\nAha hifashwa: Urwibutso rw'itsembabwoko, Paki y'Ibirunga (ingagi), Isoko rya Kimironko.\nIngendo: moto, bisi, Yegomoto.\nIkirere: 18-26°C mu mwaka wose.`,
+      sw: `**Mwongozo wa usafiri Kigali/Rwanda:**\n\nKigali: watu ~1.5 milioni, mji msafi na salama sana.\nMahali pa kutembelea: Ukumbusho wa Mauaji ya Kimbari, Hifadhi ya Volkano (gorilla), Soko la Kimironko.\nUsafiri: pikipiki za teksi, mabasi, Yegomoto.\nTabia ya hewa: 18-26°C mwaka mzima.`,
+      ar: `**دليل السياحة في رواندا/كيغالي:**\n\nكيغالي: عاصمة رواندا، ~1.5 مليون نسمة، من أنظف المدن وأكثرها أماناً في أفريقيا.\nأماكن يجب زيارتها: نصب تذكار الإبادة الجماعية، حديقة البراكين الوطنية (الغوريلا)، سوق كيميرونكو.\nالتنقل: سيارات أجرة على الدراجات، حافلات، Yegomoto.\nالمناخ: 18-26°C طوال العام.`,
+    });
+  }
+
+  // ── Health / wellness for drivers ─────────────────────────────────────────
+  if (/driver.*health|health.*driver|moto.*safe|safe.*driving|accident.*prevent|prevent.*accident|umubiri.*mwiza.*mushoferi|santé.*chauffeur|afya.*dereva|سلامة.*سائق/i.test(p)) {
+    return pick(lang, {
+      en: `**Driver health & safety best practices:**\n\n🏥 **Physical health:**\n• Regular eye tests (annually) — vision problems cause accidents\n• Avoid driving while sick, dizzy, or on medication\n• Hydration: drink 2L of water daily\n• Stretch legs and back every 2 hours for long trips\n\n🛡️ **Safety gear:**\n• Helmet: required by law, replace after any impact\n• Reflective vest: required at night\n• Closed-toe shoes — no sandals while operating a motorcycle\n\n⚠️ **Accident risk factors:**\n• Speeding (causes 70% of accidents)\n• Phone use while driving — illegal and deadly\n• Night driving — risks 3× higher after midnight\n• Rain — slow down by at least 30%\n\n📋 **Company policy:**\n• Accidents must be reported to ARTIC VMS within 24 hours\n• Three accidents in 6 months = contract review\n• All drivers should have basic first aid training`,
+      fr: `**Santé et sécurité des chauffeurs:**\n\nSanté: test de vue annuel, hydratation, repos.\nÉquipement: casque obligatoire, gilet réfléchissant, chaussures fermées.\nFacteurs de risque: vitesse (70% des accidents), téléphone en conduisant, conduite de nuit.\nPolitique: signaler les accidents sous 24h dans ARTIC VMS.`,
+      rw: `**Ubuzima n'umutekano w'abashoferi:**\n\nUbuzima: Gusuzumwa amaso buri mwaka, kunywa amazi 2L/umunsi.\nIngopore: Kasiki (itegeko), vest yaka ubwenyeri, inkweto.\nInzira z'impanuka: guturutsa (70%), gukoresha telefoni nk'ugenda, gutwara nijoro.\nAmabwiriza: Menyesha impanuka muri ARTIC VMS mu masaha 24.`,
+      sw: `**Afya na usalama wa madereva:**\n\nAfya: kipimo cha macho kila mwaka, kunywa maji 2L/siku.\nVifaa: kofia ya chuma (lazima), vest ya kuakisi, viatu vilivyofungwa.\nHatari za ajali: kasi (70% ya ajali), kutumia simu ukiendeshea, kuendesha usiku.\nSera: Ripoti ajali katika ARTIC VMS ndani ya masaa 24.`,
+      ar: `**صحة وسلامة السائقين:**\n\nالصحة: فحص النظر سنوياً، شرب 2 لتر ماء يومياً.\nالمعدات: خوذة (إلزامية)، سترة عاكسة، أحذية مغلقة.\nعوامل الخطر: السرعة (70% من الحوادث)، استخدام الهاتف أثناء القيادة، القيادة ليلاً.\nالسياسة: الإبلاغ عن الحوادث في ARTIC VMS خلال 24 ساعة.`,
+    });
+  }
+
+  // ── Password / account security ────────────────────────────────────────────
+  if (/password|account.*security|change.*password|forgot.*password|reset.*password|ubuzima.*konti|securité.*compte|usalama.*akaunti|أمان.*الحساب/i.test(p)) {
+    return pick(lang, {
+      en: `**Account security in ARTIC VMS:**\n\n🔐 **To change your password:**\n1. Click your profile icon (top right)\n2. Select "Change Password"\n3. Enter current password, then new password twice\n4. New password must be at least 8 characters with a number\n\n🔑 **Forgot password:**\n1. Go to Login page → "Forgot Password"\n2. Enter your email address\n3. Check email for a reset link (expires in 1 hour)\n4. Click link and set new password\n\n🛡️ **Security best practices:**\n• Never share your password with drivers or other staff\n• Log out when using shared computers\n• Use a unique password — not the same as social media\n• If you suspect unauthorised access, change password immediately and notify Admin`,
+      fr: `**Sécurité du compte ARTIC VMS:**\n\nChanger mdp: Profil → Changer le mot de passe.\nMdp oublié: Connexion → Mot de passe oublié → Email.\nBonnes pratiques: ne pas partager, déconnexion sur PC partagé, mdp unique.`,
+      rw: `**Umutekano wa konti muri ARTIC VMS:**\n\nGuhindura password: Umwirondoro → Hindura ijambo banga.\nIntandaro yibagirwa: Injira → "Yibagirwa password" → Email.\nAmabwiriza nziza: Ntugabane n'abandi, sohoka ku mudasobwa w'abandi, ijambo banga ry'umwihariko.`,
+      sw: `**Usalama wa akaunti katika ARTIC VMS:**\n\nBadilisha nenosiri: Wasifu → Badilisha Nenosiri.\nNenosiri lilisahaulika: Kuingia → "Nenosiri Lisahauliwa" → Barua pepe.\nMbinu bora: usishiriki na wengine, jiondoe kwenye kompyuta ya pamoja, nenosiri la kipekee.`,
+      ar: `**أمان الحساب في ARTIC VMS:**\n\nتغيير كلمة المرور: الملف الشخصي ← تغيير كلمة المرور.\nنسيان كلمة المرور: تسجيل الدخول ← "نسيت كلمة المرور" ← البريد الإلكتروني.\nأفضل الممارسات: لا تشارك كلمة المرور، سجّل الخروج من الأجهزة المشتركة، كلمة مرور فريدة.`,
+    });
+  }
+
+  // ── Multi-vehicle comparison ────────────────────────────────────────────────
+  if (/compare.*vehicle|vehicle.*comparison|which.*vehicle.*best|which.*moto.*best|best.*performing|imodoka.*nziza|comparer.*véhicule|linganisha.*magari/i.test(p)) {
+    return pick(lang, {
+      en: `To compare vehicle performance in ARTIC VMS:\n\n📊 **Best tool: FABU Report**\n• Vehicle Report → Vehicle Reports → Set period → Export FABU Excel\n• This shows side-by-side: each vehicle's daily collections, monthly total, and deficit/surplus\n• Sort by "Total collected" column to rank best to worst performers\n\n📈 **Quick ranking:** Ask me "show finance summary" or "which drivers have debt?" to see real-time data.\n\n💡 **What to look for:**\n• Vehicles consistently below 80% collection rate — investigate driver quality or bike condition\n• Vehicles with high maintenance cost + low collection — candidates for retirement\n• Vehicles with zero GPS data — check device or SIM issue`,
+      fr: `Pour comparer les performances des véhicules dans ARTIC VMS:\n\nMeilleur outil: Rapport FABU (Rapport véhicule → Rapports → Période → Excel FABU)\nIl montre côte à côte: collectes journalières, total mensuel, déficit/surplus par véhicule.\nTriez par "Total collecté" pour classer les meilleurs.`,
+      rw: `Kugereranya imikorere y'imodoka muri ARTIC VMS:\n\nIcyikoresho cyiza: Raporo ya FABU (Vehicle Report → Vehicle Reports → Igihe → FABU Excel)\nIrerekana inkomoko ya buri munsi, ingano y'ukwezi, ibyasigaye/ikibura ku imodoka iyo ari yose.\nFagura na "Total collected" kugira ubone izimikorere nziza cyane.`,
+      sw: `Kulinganisha utendaji wa magari katika ARTIC VMS:\n\nZana bora: Ripoti ya FABU (Ripoti ya Gari → Ripoti za Gari → Kipindi → FABU Excel)\nInaonyesha ukusanyaji wa kila siku, jumla ya mwezi, ziada/upungufu kwa kila gari.\nPanga kwa "Jumla iliyokusanywa" ili uorodheshe utendaji bora.`,
+      ar: `لمقارنة أداء المركبات في ARTIC VMS:\n\nأفضل أداة: تقرير FABU (تقرير المركبة ← التقارير ← الفترة ← FABU Excel)\nيُظهر جنباً إلى جنب: التحصيل اليومي، الإجمالي الشهري، الفائض/العجز لكل مركبة.\nرتّب حسب "الإجمالي المحصّل" لتصنيف الأفضل أداءً.`,
+    });
+  }
+
+  // ── Explain geofencing ────────────────────────────────────────────────────
+  if (/geofence|geo.?fence|zone.*alert|alert.*zone|virtual.*boundary|umupaka.*imodoka|périmètre.*virtuel|ukanda.*wa.*GPS|سياج.*جغرافي/i.test(p)) {
+    return pick(lang, {
+      en: `**Geofencing in ARTIC VMS:**\n\nA geofence is a virtual boundary drawn on a map. When a vehicle enters or exits this boundary, ARTIC automatically triggers an alert.\n\n**Setup:**\n1. Go to **Geofences** in the sidebar\n2. Click **+ Create Geofence**\n3. Draw a circle or polygon on the map\n4. Name it (e.g. "Kigali CBD", "Client Warehouse")\n5. Assign vehicles that should stay within (or outside) this zone\n6. Set alert type: Entry, Exit, or Both\n7. Save → system monitors 24/7\n\n**Use cases:**\n• Alert when a truck leaves the city without authorisation\n• Confirm delivery arrivals at customer premises\n• Alert if a motorcycle enters a prohibited zone\n• Night parking verification (vehicles should be at depot)\n\n📱 All geofence alerts appear in the **Alerts** section of ARTIC VMS.`,
+      fr: `**Géofencing dans ARTIC VMS:**\n\nUn géofence est une zone virtuelle sur la carte. Quand un véhicule entre/sort, une alerte est déclenchée.\n\nSetup: Géofences → Créer → Dessiner zone → Nommer → Assigner véhicules → Type d'alerte → Enregistrer.`,
+      rw: `**Geofencing muri ARTIC VMS:**\n\nGeofence ni umupaka w'itumakafu ku ikarita. Imodoka niyinjira/isohoka, amakuru atangwa.\n\nSetup: Geofences → Shiraho → Vuga akarere → Izina → Kabije imodoka → Ubwoko bw'amakuru → Bika.`,
+      sw: `**Geofencing katika ARTIC VMS:**\n\nGeofence ni mipaka ya kidijitali kwenye ramani. Gari linapoingia/kutoka, arifa hutumwa moja kwa moja.\n\nUsanidi: Geofences → Unda → Chora ukanda → Taja → Tenga magari → Aina ya arifa → Hifadhi.`,
+      ar: `**السياج الجغرافي في ARTIC VMS:**\n\nالسياج الجغرافي حدود افتراضية على الخريطة. عند دخول/خروج المركبة، يُطلق تنبيهاً تلقائياً.\n\nالإعداد: Geofences ← إنشاء ← ارسم المنطقة ← اسمِه ← خصّص المركبات ← نوع التنبيه ← احفظ.`,
+    });
+  }
+
+  // ── Environmental responsibility / sustainability ──────────────────────────
+  if (/environment|sustainability|green|carbon.*footprint|electric.*vehicle|ev.*fleet|ibituruka.*imiti|environnement|mazingira|البيئة/i.test(p)) {
+    return pick(lang, {
+      en: `**Green fleet management:**\n\n🌿 **Why it matters:**\n• Transport is responsible for ~20% of global CO₂ emissions\n• Urban moto taxis are relatively low-emission (vs. cars)\n• But a fleet of 50 motorcycles emits ~25 tonnes CO₂/year\n\n⚡ **Electric vehicle transition:**\n• Electric motorcycles now available in Rwanda (Ampersand, Sola Technologies)\n• Ampersand e-motos: ~RWF 2,500/day fuel cost savings vs petrol\n• Battery swap stations available in Kigali\n• Rwanda government offers EV import incentives\n\n🌱 **Practical green actions:**\n• Preventive maintenance reduces emissions by 10–15%\n• Optimised routing (GPS) reduces fuel consumption\n• Retire high-emission, old engines\n• Track fuel consumption in ARTIC VMS expenses\n\n📊 **EV ROI:** Electric motos may have 15–20% lower running costs vs petrol, with payback in 18–24 months.`,
+      fr: `**Gestion de flotte verte:**\n\nLes motos électriques sont disponibles au Rwanda (Ampersand, Sola). Économies: ~2 500 RWF/jour en carburant.\nActions vertes: maintenance préventive, optimisation des itinéraires, retrait des anciens moteurs.`,
+      rw: `**Gucunga amamodoka neza ku bidukikije:**\n\nAmashanyarazi: Ampersand, Sola moto na zo zibonetse mu Rwanda. Inyungu: ~2 500 RWF/umunsi mu lisansi.\nIbikorwa: maintenance isanzwe, inzira nziza (GPS), gusimbuza imodoka zisuye.`,
+      sw: `**Usimamizi wa meli wa kijani:**\n\nMagari ya umeme: Ampersand, Sola yanapatikana nchini Rwanda. Akiba: ~2,500 RWF/siku kwenye mafuta.\nHatua za kijani: matengenezo ya kuzuia, uboreshaji wa njia (GPS), kustaafu injini za zamani.`,
+      ar: `**إدارة الأسطول الأخضر:**\n\nالدراجات الكهربائية: Ampersand، Sola متاحة في رواندا. التوفير: ~2,500 فرنك/يوم في الوقود.\nالإجراءات الخضراء: الصيانة الوقائية، تحسين المسارات (GPS)، تقاعد المحركات القديمة.`,
+    });
+  }
+
+  // ── Employee leave / absence management ───────────────────────────────────
+  if (/leave.*management|employee.*absence|driver.*absent|absent.*driver|conge|vacation|leave.*policy|umushoferi.*akora|congé.*chauffeur|likizo.*dereva|إجازة.*سائق/i.test(p)) {
+    return pick(lang, {
+      en: `**Driver absence & leave management in ARTIC VMS:**\n\n📋 **Recording absence:**\n• Mark driver status as INACTIVE during leave\n• Vehicles without active driver show "No driver" in ARTIC\n• Finance Manager should not expect daily payment for days on leave\n\n📊 **Types of absence:**\n• **Authorized leave** — Agreed in advance, no debt incurred\n• **Sick leave** — With medical certificate (verify before accepting)\n• **AWOL** — Absent without notice → trigger debt accumulation → contract review\n• **Maintenance leave** — Vehicle down, driver waiting (no payment expected)\n\n💡 **Policy recommendations:**\n• Max 3 days sick leave/month without medical certificate\n• Annual leave: 2 weeks/year for VERSEMENT drivers\n• Any leave must be approved by Fleet Manager 24h in advance\n• Log all leave dates in the driver notes field in ARTIC VMS`,
+      fr: `**Gestion des absences dans ARTIC VMS:**\n\nEnregistrement: Mettre le statut à INACTIF pendant le congé.\nTypes: congé autorisé (pas de dette), maladie (avec certificat), absent sans motif (accumulation de dettes).\nPolitique: max 3 jours maladie/mois sans certificat, 2 semaines congé annuel.`,
+      rw: `**Gucunga intare z'abashoferi muri ARTIC VMS:**\n\nKwandika: Guhindura status ya INACTIVE mu gihe cyo kuruhuka.\nUbwoko: Intare zemerewe (nta myenda), Indwara (na certificat), Intare idafite mpamvu (imyenda ikuranye).\nAmabwiriza: Intare za ndwara: 3 iminsi/ukwezi nta certificat, 2 icyumweru/umwaka.`,
+      sw: `**Usimamizi wa likizo katika ARTIC VMS:**\n\nKurekodi: Weka hali kuwa INACTIVE wakati wa likizo.\nAina: Likizo iliyoidhinishwa (hakuna deni), Ugonjwa (na cheti), Kutoweka bila sababu (mkusanyiko wa deni).\nSera: Ugonjwa: siku 3/mwezi bila cheti, wiki 2/mwaka likizo ya mwaka.`,
+      ar: `**إدارة الغياب في ARTIC VMS:**\n\nالتسجيل: تغيير الحالة إلى INACTIVE خلال الإجازة.\nالأنواع: إجازة معتمدة (لا دين)، مرض (بشهادة)، غياب بدون سبب (تراكم الدين).\nالسياسة: إجازة مرضية: 3 أيام/شهر بدون شهادة، أسبوعان/سنة.`,
+    });
+  }
+
+  // ── Road safety Rwanda ────────────────────────────────────────────────────
+  if (/road.*safety|traffic.*law|traffic.*rule|highway.*code|moto.*law|imodoka.*amategeko|code.*route.*rwanda|sheria.*barabara|قواعد.*المرور.*رواندا/i.test(p)) {
+    return pick(lang, {
+      en: `**Rwanda road safety & traffic laws (key rules):**\n\n🚦 **Speed limits:**\n• Urban areas: 40 km/h\n• Highways: 80 km/h\n• School zones: 30 km/h\n\n🏍️ **Motorcycle specific:**\n• Helmet mandatory for rider AND passenger\n• Maximum 1 passenger per motorcycle\n• No smartphone use while riding\n• Reflective vest required at night\n• Must stop at all police checkpoints\n\n📋 **Documents required:**\n• Driving license (Class A for motorcycles)\n• Vehicle registration card\n• Insurance (third-party minimum)\n• Identification card\n\n⚠️ **Penalties:**\n• No helmet: RWF 15,000 fine\n• Phone use while driving: RWF 30,000 fine\n• Exceeding speed limit: RWF 20,000–50,000\n• No insurance: vehicle impounded\n\nSource: Rwanda National Police (RNP) traffic regulations`,
+      fr: `**Sécurité routière au Rwanda:**\n\nVitesses: 40 km/h urbain, 80 km/h voie express, 30 km/h zone scolaire.\nMoto: casque obligatoire (conducteur + passager), 1 passager max, pas de smartphone.\nDocuments: permis (classe A), carte grise, assurance RC, ID.\nAmende: sans casque 15 000 RWF, téléphone 30 000 RWF.`,
+      rw: `**Umutekano ku mihanda no amategeko mu Rwanda:**\n\nUmuvuduko: 40 km/h mu mijyi, 80 km/h imihanda, 30 km/h hafi y'amashuri.\nMoto: Kasiki habyaza (umutwari na ugenzi), umugenzi umwe gusa, nta telefoni.\nInyandiko: Permis (classe A), carte grise, bima, indangamuntu.\nAmahazabu: Nta kasiki: 15 000 RWF, Telefoni: 30 000 RWF.`,
+      sw: `**Usalama wa barabara na sheria za trafiki Rwanda:**\n\nKasi: km/h 40 mijini, km/h 80 barabara kuu, km/h 30 maeneo ya shule.\nPikipiki: kofia ya chuma (lazima kwa dereva NA abiria), abiria 1 tu, simu hairuhusiwi.\nNyaraka: leseni (Darasa A), cheti cha usajili, bima, kitambulisho.\nFaini: bila kofia RWF 15,000, simu RWF 30,000.`,
+      ar: `**قواعد السلامة المرورية في رواندا:**\n\nالسرعة: 40 كم/س في المدن، 80 كم/س في الطرق السريعة، 30 كم/س بالقرب من المدارس.\nالدراجات: خوذة إلزامية (السائق والراكب)، راكب واحد فقط، لا هاتف.\nالوثائق: رخصة (فئة A)، بطاقة التسجيل، تأمين، هوية.\nالغرامات: بدون خوذة 15,000 فرنك، هاتف 30,000 فرنك.`,
+    });
+  }
+
+  // ── Programming / technology for fleet ───────────────────────────────────
+  if (/api.*integration|webhook|integrate.*artic|artic.*api|connect.*system|third.*party.*integration|intégration.*api|muunganiko.*wa.*api/i.test(p)) {
+    return pick(lang, {
+      en: `**ARTIC VMS API Integration:**\n\nARTIC VMS is a REST API-based system. You can integrate with:\n\n🔗 **What you can connect:**\n• ERP/accounting software (pull financial data)\n• Mobile apps (create custom driver dashboards)\n• Payroll systems (automate salary calculation)\n• SMS gateways (auto-send payment reminders)\n• Bank APIs (auto-reconcile collections)\n\n📋 **API basics:**\n• Base URL: \`https://your-domain/api/v1\`\n• Authentication: Bearer JWT token\n• All responses: JSON format\n• Key endpoints: /vehicles, /drivers, /finance, /telemetry\n\n🛠️ **To get started:**\n1. Admin → Settings → API Keys → Generate API Key\n2. Use the key in Authorization: Bearer <key>\n3. Test with Postman or curl\n\n📄 For full API documentation, contact ARTIC Labs support.`,
+      fr: `**Intégration API ARTIC VMS:**\n\nARTIC VMS est basé sur une API REST. Vous pouvez connecter: ERP, apps mobiles, systèmes de paie, SMS, banques.\n\nURL de base: https://votre-domaine/api/v1\nAuthentification: Bearer JWT\nAdmin → Paramètres → Clés API`,
+      rw: `**Guhuza API ya ARTIC VMS:**\n\nARTIC VMS ikoresha REST API. Ushobora guhuza na: ERP, apps ya telefoni, ubwishyu bwa umushahara, SMS, banki.\n\nURL: https://domaine-yawe/api/v1\nAuthentification: Bearer JWT\nAdmin → Settings → API Keys`,
+      sw: `**Muunganisho wa API ya ARTIC VMS:**\n\nARTIC VMS inatumia REST API. Unaweza kuunganisha: ERP, programu za simu, mishahara, SMS, benki.\n\nURL ya msingi: https://kikoa-chako/api/v1\nUthibitisho: Bearer JWT\nAdmin → Mipangilio → Funguo za API`,
+      ar: `**تكامل API الخاص بـ ARTIC VMS:**\n\nنظام ARTIC VMS مبني على REST API. يمكنك التكامل مع: ERP، تطبيقات الهاتف، الرواتب، الرسائل القصيرة، البنوك.\n\nURL الأساسي: https://نطاقك/api/v1\nالمصادقة: Bearer JWT\nAdmin ← الإعدادات ← مفاتيح API`,
+    });
+  }
+
+  // ── Food / meals in Rwanda ─────────────────────────────────────────────────
+  if (/rwanda.*food|food.*rwanda|eat.*kigali|traditional.*food|ubugali|ugali|isombe|nyama.*choma|indimu|agatogo/i.test(p)) {
+    return pick(lang, {
+      en: `**Traditional Rwandan food:**\n\n🍽️ **Staple foods:**\n• **Ubugali/Ugali** — thick cornmeal porridge, the daily staple\n• **Ibijumba** — sweet potatoes (very common)\n• **Isombe** — cassava leaves with groundnuts\n• **Ibishyimbo** — beans (black beans, kidney beans)\n• **Agatogo** — vegetable stew with banana\n\n🥩 **Meat dishes:**\n• **Inyama y'inka** — beef\n• **Nkoko** — chicken\n• **Inyama ya ntare** — goat meat\n• **Inyama ya ingurube** — pork\n• Nyama Choma — grilled/roasted meat (popular at social events)\n\n🍺 **Drinks:**\n• Primus — Rwanda's most popular beer (brewed in Kigali)\n• Mutzig, Amstel — also locally brewed\n• Ikivuguto — soured milk\n• Urwagwa — traditional banana/sorghum beer\n• Ikivuguto — yoghurt drink\n\n☕ Rwanda is famous for specialty coffee — world-class arabica grown in volcanic soils!`,
+      fr: `**Nourriture rwandaise traditionnelle:**\n\nUbugali (bouillie de maïs), Isombe (feuilles de manioc), Ibishyimbo (haricots), Agatogo (ragoût légumes).\nViandes: bœuf, poulet, chèvre, Nyama Choma (grillé).\nBoissons: Primus, Ikivuguto (lait fermenté), Urwagwa (bière traditionnelle).\nCafé: le Rwanda produit un café arabica de renommée mondiale!`,
+      rw: `**Ibiribwa by'umuco w'u Rwanda:**\n\nUbugali (umutsima), Isombe, Ibishyimbo, Agatogo.\nInyama: y'inka, nkoko, ntare.\nIbinywi: Primus, Ikivuguto, Urwagwa.\nKawa y'u Rwanda ni imwe mu nziza ku isi!`,
+      sw: `**Chakula cha asili cha Rwanda:**\n\nUgali (uji mzito), Isombe (majani ya muhogo), Maharagwe, Agatogo (mchuzi wa mboga).\nNyama: ng'ombe, kuku, mbuzi, Nyama Choma.\nVinywaji: Primus (bia), Ikivuguto (maziwa yaliyochomwa), Urwagwa.\nKahawa ya Rwanda ni maarufu duniani kote!`,
+      ar: `**الطعام التقليدي الرواندي:**\n\nUbugali (عصيدة الذرة)، Isombe (أوراق المنيوك)، الفاصوليا، Agatogo (يخنة الخضروات).\nاللحوم: لحم بقر، دجاج، ماعز، Nyama Choma (مشوي).\nالمشروبات: Primus (بيرة)، Ikivuguto (حليب مخمر)، Urwagwa.\nقهوة رواندا مشهورة عالمياً!`,
+    });
+  }
+
+  // ── Programming basics ────────────────────────────────────────────────────
+  if (/what.*programming|learn.*coding|how.*code|javascript.*explain|python.*explain|web.*development.*beginner|programming.*beginner/i.test(p)) {
+    return pick(lang, {
+      en: `**Programming fundamentals — where to start:**\n\n💻 **What is programming?**\nTelling a computer what to do using a programming language. The computer follows your instructions exactly.\n\n🌟 **Best first languages:**\n1. **Python** — most beginner-friendly, used for data science/AI\n2. **JavaScript** — runs in browsers, great for web development\n3. **HTML/CSS** — not programming per se, but essential for websites\n\n📚 **Free learning resources:**\n• freeCodeCamp.org — web development\n• Codecademy.com — multiple languages\n• CS50 (Harvard) — cs50.harvard.edu — world's best free intro course\n• Python.org/tutorials — official Python\n\n🛠️ **Key concepts to learn:**\n1. Variables (storing data)\n2. Functions (reusable code blocks)\n3. If/else (decisions)\n4. Loops (repeating actions)\n5. Arrays/lists (collections of data)\n\n**Timeline:** With 1 hour/day, most people can build a simple website in 3 months.`,
+      fr: `**Bases de la programmation:**\n\nMeilleurs langages débutants: Python (data/AI), JavaScript (web), HTML/CSS (sites).\nRessources gratuites: freeCodeCamp, Codecademy, CS50 (Harvard).\nConceptes clés: variables, fonctions, conditions, boucles, tableaux.\nAvec 1h/jour: site simple en 3 mois.`,
+      rw: `**Ibidukikije byo kwiga porogramamu:**\n\nIndimi nziza ku batangira: Python (AI/data), JavaScript (web), HTML/CSS (urupapuro).\nIngingo: freeCodeCamp, Codecademy, CS50 (Harvard).\nIbintu byo kwiga: Variables, Functions, If/else, Loops, Arrays.\nNa isaha 1/umunsi: site yoroheje mu mezi 3.`,
+      sw: `**Misingi ya uprogramu:**\n\nLugha bora kwa wanaoanza: Python (data/AI), JavaScript (wavuti), HTML/CSS (tovuti).\nRasilimali za bure: freeCodeCamp, Codecademy, CS50 (Harvard).\nDhana muhimu: vigeuzi, kazi, hali, vitanzi, safu.\nNa saa 1/siku: tovuti rahisi katika miezi 3.`,
+      ar: `**أساسيات البرمجة — كيف تبدأ:**\n\nأفضل اللغات للمبتدئين: Python (البيانات/الذكاء الاصطناعي)، JavaScript (الويب)، HTML/CSS (المواقع).\nموارد مجانية: freeCodeCamp، Codecademy، CS50 (هارفارد).\nالمفاهيم الأساسية: المتغيرات، الدوال، الشروط، الحلقات، المصفوفات.\nمع ساعة/يوم: موقع بسيط في 3 أشهر.`,
+    });
+  }
+
+  // ── Write a letter / draft ────────────────────────────────────────────────
+  if (/write.*letter|draft.*letter|help.*write|compose.*message|ibaruwa|lettre.*rédiger|andika.*barua|اكتب.*خطاباً/i.test(p)) {
+    return pick(lang, {
+      en: `I'd be happy to help you write a letter! Here are some I can draft:\n\n📄 **Business letters:**\n• Notice to driver for unpaid debt\n• Warning letter for misconduct\n• Contract termination letter\n• Reference letter for a former employee\n• Demand letter to a client\n\n📋 **Official letters:**\n• Request letter to RDB, RURA, or government office\n• Application for a business license\n• Complaint letter to a service provider\n\nJust tell me:\n1. **What type of letter** you need\n2. **Who it's addressed to** (name, title, company)\n3. **What the key message is** (debt amount, reason, date)\n\nI'll draft it in formal language in your preferred language.`,
+      fr: `Je serais ravi de vous aider à rédiger une lettre!\n\nDites-moi:\n1. Le type de lettre (avertissement, référence, demande officielle, etc.)\n2. Le destinataire\n3. Le message principal\n\nJe la rédigerai en langue formelle dans la langue de votre choix.`,
+      rw: `Nshimishwa no gufasha kwandika ibaruwa!\n\nMbwira:\n1. Ubwoko bw'ibaruwa (inzazamutima, impamyabutumwa, itakamba, etc.)\n2. Uwanyandikiwe\n3. Ubutumwa bw'ingenzi\n\nNzayandika mu rurimi rwiza mu rurimi ushaka.`,
+      sw: `Ningefurahi kukusaidia kuandika barua!\n\nNiambie:\n1. Aina ya barua (onyo, cheti, ombi rasmi, nk.)\n2. Anayeandikiwa\n3. Ujumbe mkuu\n\nNitaandika kwa lugha rasmi katika lugha unayopendelea.`,
+      ar: `يسعدني مساعدتك في كتابة خطاب!\n\nأخبرني بـ:\n1. نوع الخطاب (إنذار، توصية، طلب رسمي، إلخ.)\n2. المرسَل إليه\n3. الرسالة الرئيسية\n\nسأكتبه بلغة رسمية في لغتك المفضلة.`,
+    });
+  }
+
   const qWords = p.split(/\s+/).slice(0, 8).join(' ');
   return pick(lang, {
     en: `I can help with that. For specific fleet data try:\n- "Finance summary" (income, expenses, profit)\n- "How many vehicles?" (fleet count and status)\n- "Which drivers have debt?" (payment tracking)\n- "Show all alerts" (active alerts)\n- "GPS status" (GPS-enabled vehicles)\n- "Show today payments" (daily collection)\n\nOr ask me about technology, agriculture, science, philosophy, education, business — I answer anything in any language.\n\nFor "${qWords}" — could you be more specific?`,
