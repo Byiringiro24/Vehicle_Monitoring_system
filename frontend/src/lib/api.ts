@@ -485,4 +485,16 @@ export const aiHistoryApi = {
     vehiclePlate?: string; vehicleModel?: string; agreedAmount?: number;
     managementFeePercent?: number; startDate?: string;
   }) => apiClient.post('/ai/generate-document', params).then(r => r.data),
+
+  // ── Learned facts (user-taught knowledge) ────────────────────────────────
+  listFacts: () =>
+    apiClient.get('/ai/facts').then(r => r.data ?? []),
+  addFact: (title: string, content: string, category?: string) =>
+    apiClient.post('/ai/facts', { title, content, category }).then(r => r.data),
+  deleteFact: (id: string) =>
+    apiClient.delete(`/ai/facts/${id}`).then(r => r.data),
+
+  // ── Web search status ─────────────────────────────────────────────────────
+  searchStatus: () =>
+    apiClient.get('/ai/search/status').then(r => r.data),
 };

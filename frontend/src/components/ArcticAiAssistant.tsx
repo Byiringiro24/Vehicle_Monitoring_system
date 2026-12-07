@@ -764,8 +764,9 @@ export default function ArcticAiAssistant() {
                         {formatTime(msg.timestamp)}
                       </p>
 
-                      {/* Feedback buttons */}
-                      {msg.role === 'assistant' && !msg.error && (
+                      {/* Feedback buttons — hidden on teach confirmations */}
+                      {msg.role === 'assistant' && !msg.error &&
+                        !msg.content.startsWith('✅') && !msg.content.startsWith('📚') && (
                         <div className="flex gap-1 mt-1">
                           <button onClick={() => submitFeedback(msg, 'helpful')}
                             title="Helpful"
